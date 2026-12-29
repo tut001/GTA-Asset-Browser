@@ -80,7 +80,7 @@ namespace ThorAssetLibrary {
   }
   void Worker(){
    while(true){Asset a;lock(gate){if(stopping||requests.Count==0){workers--;return;}a=requests.Dequeue();inFlight.Add(a.Thumb);}
-    Bitmap b=null;int seam=0;try{b=store.LoadOrCreateThumbnail(a);if(b!=null&&!a.Transparent)seam=SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}catch{}
+    Bitmap b=null;int seam=0;try{b=store.LoadOrCreateThumbnail(a);if(b!=null&&!a.Transparent)seam=a.SeamlessAxes??SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}catch{}
     lock(gate){if(stopping){if(b!=null)b.Dispose();workers--;return;}results.Enqueue(new Loaded{Asset=a,Bitmap=b,Seam=seam});}
    }
   }
@@ -91,6 +91,7 @@ namespace ThorAssetLibrary {
     if(r.Bitmap==null)failed.Add(k);
     else if(images.ContainsKey(k))r.Bitmap.Dispose();
     else{images[k]=r.Bitmap;seams[k]=r.Seam;nodes[k]=lru.AddLast(k);cachedBytes+=(long)r.Bitmap.Width*r.Bitmap.Height*4;}
+    if(r.Bitmap!=null&&r.Asset.IsAnalyzed())r.Asset.SeamlessAxes=r.Asset.Transparent?0:r.Seam;
     changed=true;if(Selected.Contains(r.Asset.Path))selectedChanged=true;
    }
    if(!changed)return;
@@ -122,7 +123,7 @@ namespace ThorAssetLibrary {
      var dest=new Rectangle(photo.X+(photo.Width-w)/2,photo.Y+(photo.Height-h)/2,w,h);if(a.Transparent)DrawChecker(g,dest);g.DrawImage(image,dest);
     }
     else TextRenderer.DrawText(g,failed.Contains(a.Thumb)?"Unavailable":"Loading…",Theme.Small,photo,Theme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
-    if(a.Thumb!=null&&seams.TryGetValue(a.Thumb,out int seam)&&seam!=0){string label=SeamlessRules.Label(seam);var sz=TextRenderer.MeasureText(label,Theme.Small);var badge=new Rectangle(photo.X+2,photo.Y+2,Math.Min(photo.Width-4,sz.Width+4),18);using(var bg=new SolidBrush(Color.FromArgb(224,24,39,39)))g.FillRectangle(bg,badge);TextRenderer.DrawText(g,label,Theme.Small,badge,Theme.Accent,titleFlags);}
+    int seam=a.SeamlessAxes??(a.Thumb!=null&&seams.TryGetValue(a.Thumb,out int cachedSeam)?cachedSeam:0);if(!a.Transparent&&seam!=0){string label=SeamlessRules.Label(seam);var sz=TextRenderer.MeasureText(label,Theme.Small);var badge=new Rectangle(photo.X+2,photo.Y+2,Math.Min(photo.Width-4,sz.Width+4),18);using(var bg=new SolidBrush(Color.FromArgb(224,24,39,39)))g.FillRectangle(bg,badge);TextRenderer.DrawText(g,label,Theme.Small,badge,Theme.Accent,titleFlags);}
     TextRenderer.DrawText(g,Path.GetFileName(a.Path),Font,new Rectangle(r.X+7,r.Y+Tile+5,r.Width-14,18),Theme.Text,titleFlags);
     TextRenderer.DrawText(g,(a.Width>0?a.Width+" × "+a.Height:"Pending")+"  ·  "+a.Format,Theme.Small,new Rectangle(r.X+7,r.Y+Tile+24,r.Width-14,18),Theme.Muted,titleFlags);
     if(sel)using(var pen=new Pen(Theme.Accent,2))using(var shape=Theme.Round(new Rectangle(r.X+1,r.Y+1,r.Width-2,r.Height-2),9))g.DrawPath(pen,shape);

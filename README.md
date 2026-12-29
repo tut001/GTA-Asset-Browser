@@ -6,6 +6,9 @@ Search, preview and organize textures and DFF models; copy models with their tex
 ## Download
 Get the portable ZIP from GitHub Releases, extract the entire folder and run `AssetLibrary.exe`. Windows with .NET Framework 4.8 is required. Normal AI (SigLIP 2) uses a separately downloaded portable runtime and model; no Ollama or separate Python installation is required. Filename search works without AI.
 
+## Folder import
+Use **+ Add folder** in either workspace to add an existing asset folder, generate from a GTA installation or select standalone GTA SA VER2 IMG archives. Each selected archive creates its own folder; the app offers to add generated folders to both workspaces. In Textures, use **Seamless** to filter horizontal, vertical or two-direction edge matches. These are estimated from texture edges, not a guarantee of invisible tiling.
+
 ## Source and development
 - [Build instructions](BUILD.md)
 - [Privacy](PRIVACY.md)

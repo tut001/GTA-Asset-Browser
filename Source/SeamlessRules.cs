@@ -18,6 +18,8 @@ namespace ThorAssetLibrary {
    }
    return (Axis(true)?1:0)|(Axis(false)?2:0);
   }
+  // 0 all, 1 any seamless axis, 2 both, 3 horizontal only, 4 vertical only.
+  internal static bool Matches(int? bits,int filter)=>filter==0||bits.HasValue&&(filter==1?bits.Value>0:filter==2?bits.Value==3:filter==3?bits.Value==1:filter==4&&bits.Value==2);
   internal static string Label(int bits)=>bits==3?"Seamless ↔↕":bits==1?"Seamless ↔":bits==2?"Seamless ↕":"";
  }
 }

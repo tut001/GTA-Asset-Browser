@@ -105,6 +105,12 @@ namespace ThorAssetLibrary {
     }catch{thumb.Dispose();throw;}
    }
   }
+  // On-demand legacy-index check: same thumbnail pixels/rules as the visible badge.
+  internal int? CheckSeamless(Asset a){
+   if(!a.IsAnalyzed())return null;if(a.Transparent)return 0;
+   try{using(var b=LoadOrCreateThumbnail(a))return b==null?(int?)null:SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}
+   catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is System.Runtime.InteropServices.ExternalException||e is OutOfMemoryException){return null;}
+  }
   static bool HasTransparency(Bitmap b,CancellationToken token) {
    var rect=new Rectangle(0,0,b.Width,b.Height);var data=b.LockBits(rect,ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
    try {var row=new byte[b.Width*4];for(int y=0;y<b.Height;y++){if((y&127)==0)token.ThrowIfCancellationRequested();System.Runtime.InteropServices.Marshal.Copy(IntPtr.Add(data.Scan0,y*data.Stride),row,0,row.Length);for(int x=3;x<row.Length;x+=4) if(row[x]!=255)return true;}return false;}

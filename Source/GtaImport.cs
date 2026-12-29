@@ -25,16 +25,18 @@ namespace ThorAssetLibrary {
    }catch{return null;}
   }
   internal static string Unique(string file){if(!File.Exists(file)&&!Directory.Exists(file))return file;string d=Path.GetDirectoryName(file),n=Path.GetFileNameWithoutExtension(file),e=Path.GetExtension(file);for(int i=2;;i++){string p=Path.Combine(d,n+"_"+i+e);if(!File.Exists(p)&&!Directory.Exists(p))return p;}}
-  public static string NewOutput(string parent,bool full=false){string name=full?"GTA SA Assets":"GTA SA Assets - Test";string root=Path.Combine(parent,name);for(int i=2;Directory.Exists(root)||File.Exists(root);i++)root=Path.Combine(parent,name+" "+i);return root;}
+  public static string NewOutput(string parent,bool full=false,string archive=null){string name=archive==null?(full?"GTA SA Assets":"GTA SA Assets - Test"):GtaArchive.SafePart(Path.GetFileNameWithoutExtension(archive))+" Assets";string root=Path.Combine(parent,name);for(int i=2;Directory.Exists(root)||File.Exists(root);i++)root=Path.Combine(parent,name+" "+i);return root;}
   internal static string OutPath(string dest,string category,string type,string sub=null){string p=Path.Combine(dest,category.Replace('/',Path.DirectorySeparatorChar),type);if(sub!=null)p=Path.Combine(p,GtaArchive.SafePart(sub));Directory.CreateDirectory(p);return p;}
   static bool InteriorPath(string path)=>path.IndexOf("interior",StringComparison.OrdinalIgnoreCase)>=0||Path.GetFileNameWithoutExtension(path).StartsWith("int_",StringComparison.OrdinalIgnoreCase);
   static string Field(string s)=>s.Replace('\t',' ').Replace('\r',' ').Replace('\n',' ');
   sealed class Archive {public string File;public List<ImgEntry> Entries;}
   static void WriteRaw(string file,byte[] buffer,int length){using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,64*1024)){f.Write(buffer,0,length);}}
-  public static GtaImportResult Generate(string root,string dest,CancellationToken token,Action<string,int,int> progress,Action<CancellationToken> pressure=null,bool full=false){
-   root=Path.GetFullPath(root);dest=Path.GetFullPath(dest);if(!ValidRoot(root))throw new IOException("The selected directory does not contain models\\gta3.img.");
+  public static GtaImportResult Generate(string root,string dest,CancellationToken token,Action<string,int,int> progress,Action<CancellationToken> pressure=null,bool full=false,bool external=false){
+   root=Path.GetFullPath(root);dest=Path.GetFullPath(dest);string externalImg=external?root:null;
+   if(external){if(!File.Exists(externalImg)||!Path.GetExtension(externalImg).Equals(".img",StringComparison.OrdinalIgnoreCase))throw new IOException("Select a GTA SA IMG archive.");root=Path.GetDirectoryName(externalImg);}
+   else if(!ValidRoot(root))throw new IOException("The selected directory does not contain models\\gta3.img.");
    if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Output folder must be new.");
-   if(dest.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||string.Equals(dest,root,StringComparison.OrdinalIgnoreCase))throw new IOException("Output must be outside the game folder.");
+   if(!external&&(dest.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||string.Equals(dest,root,StringComparison.OrdinalIgnoreCase)))throw new IOException("Output must be outside the game folder.");
    Directory.CreateDirectory(dest);var report=new GtaImportResult();var budget=new ExtractionBudget(token,false,full);var wall=Stopwatch.StartNew();long meta=0,read=0,rawTime=0,pace=0,pressureTime=0;var uiClock=Stopwatch.StartNew();
    Func<long,bool> reserve=bytes=>{var timer=Stopwatch.StartNew();try{pressure?.Invoke(token);}finally{pressureTime+=timer.ElapsedMilliseconds;}timer.Restart();bool allowed=budget.Reserve(bytes);pace+=timer.ElapsedMilliseconds;if(!allowed)return false;if(uiClock.ElapsedMilliseconds>=250||budget.Exhausted){uiClock.Restart();progress("Stage 1 · IMG files · "+budget.Count.ToString("N0")+(full?"":" / "+budget.Limit),budget.Count,full?0:budget.Limit);}return true;};
    try{
@@ -44,13 +46,13 @@ namespace ThorAssetLibrary {
     manifest.WriteLine("Type\tArchive\tAsset\tCategory\tTexture dictionary\tRelative extracted path");
     progress("Stage 1 · Reading GTA metadata…",0,0);
     var ideFiles=new HashSet<string>(CI);var iplFiles=new HashSet<string>(CI);var imgs=new HashSet<string>(CI);
-    foreach(var rel in new[]{"models/gta3.img","models/gta_int.img","models/player.img"}){var f=SafeLocal(root,rel);if(f!=null&&File.Exists(f))imgs.Add(f);}
+    if(external)imgs.Add(externalImg);else foreach(var rel in new[]{"models/gta3.img","models/gta_int.img","models/player.img"}){var f=SafeLocal(root,rel);if(f!=null&&File.Exists(f))imgs.Add(f);}
     var datFiles=new[]{Path.Combine(root,"data","gta.dat"),Path.Combine(root,"data","default.dat")};
-    foreach(var dat in datFiles)if(File.Exists(dat))foreach(var raw in File.ReadLines(dat)){
+    if(!external)foreach(var dat in datFiles)if(File.Exists(dat))foreach(var raw in File.ReadLines(dat)){
      token.ThrowIfCancellationRequested();string line=raw.Split('#')[0].Trim();int space=line.IndexOfAny(new[]{' ','\t'});if(space<0)continue;string tag=line.Substring(0,space).ToUpperInvariant(),path=SafeLocal(root,line.Substring(space+1));if(path==null||!File.Exists(path))continue;
      if(tag=="IDE")ideFiles.Add(path);else if(tag=="IPL")iplFiles.Add(path);else if(tag=="IMG"&&Path.GetExtension(path).Equals(".img",StringComparison.OrdinalIgnoreCase))imgs.Add(path);
     }
-    string data=Path.Combine(root,"data");if(Directory.Exists(data))try{foreach(var f in Directory.EnumerateFiles(data,"*.ide",SearchOption.AllDirectories))ideFiles.Add(f);}catch(Exception e) when(e is InvalidDataException||e is IOException||e is UnauthorizedAccessException){warn(e.Message);}
+    string data=Path.Combine(root,"data");if(!external&&Directory.Exists(data))try{foreach(var f in Directory.EnumerateFiles(data,"*.ide",SearchOption.AllDirectories))ideFiles.Add(f);}catch(Exception e) when(e is InvalidDataException||e is IOException||e is UnauthorizedAccessException){warn(e.Message);}
     var modelInfo=new Dictionary<string,GtaArchive.ModelInfo>(CI);
     foreach(var ide in ideFiles){if(budget.Exhausted){report.TrialLimit=true;return report;}token.ThrowIfCancellationRequested();try{foreach(var info in GtaArchive.ParseIde(File.ReadLines(ide),InteriorPath(ide))){if(Path.GetFileName(ide).Equals("veh_mods.ide",StringComparison.OrdinalIgnoreCase))info.Category="Vehicles/Upgrade parts";modelInfo[info.Name]=info;}}catch(Exception e) when(e is InvalidDataException||e is IOException||e is UnauthorizedAccessException){warn(ide+": "+e.Message);}}
     // Text IPL instance interior IDs can refine unambiguous world-model associations.
@@ -59,10 +61,10 @@ namespace ThorAssetLibrary {
       using(var f=File.OpenRead(ipl)){if(f.Length>64*1024*1024)continue;byte[] first=new byte[4];f.Read(first,0,4);if(Encoding.ASCII.GetString(first)=="bnry"||first.Any(x=>x==0))continue;}
       bool inst=false;foreach(var raw in File.ReadLines(ipl)){token.ThrowIfCancellationRequested();var line=raw.Split('#')[0].Trim();if(line.Equals("inst",StringComparison.OrdinalIgnoreCase)){inst=true;continue;}if(line.Equals("end",StringComparison.OrdinalIgnoreCase)){inst=false;continue;}if(!inst)continue;var fields=line.Split(',');int id,interior;if(fields.Length>=3&&int.TryParse(fields[0],out id)&&int.TryParse(fields[2],out interior)){if(interior==0)outside.Add(fields[1].Trim());else inside.Add(fields[1].Trim());}}
      }catch(Exception e) when(e is InvalidDataException||e is IOException||e is UnauthorizedAccessException){warn(ipl+": "+e.Message);}}
-    if(full)try{GtaLodContext.SaveIplModels(dest,iplFiles,token,root);}catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){warn("LOD metadata: "+e.Message);}
+    if(full&&!external)try{GtaLodContext.SaveIplModels(dest,iplFiles,token,root);}catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){warn("LOD metadata: "+e.Message);}
     foreach(var m in modelInfo.Values)if(m.Category=="World models"&&inside.Contains(m.Name)&&!outside.Contains(m.Name))m.Category="Interior models";
     var archives=new List<Archive>();foreach(var img in imgs){if(budget.Exhausted){report.TrialLimit=true;return report;}token.ThrowIfCancellationRequested();try{using(var f=File.OpenRead(img)){var entries=GtaArchive.ReadDirectory(f).Where(e=>e.Name.EndsWith(".dff",StringComparison.OrdinalIgnoreCase)||e.Name.EndsWith(".txd",StringComparison.OrdinalIgnoreCase)).ToList();archives.Add(new Archive{File=img,Entries=entries});}}catch(Exception e) when(e is InvalidDataException||e is IOException||e is UnauthorizedAccessException){warn(img+": "+e.Message);}}
-    if(archives.Count==0)throw new IOException("No supported IMG archives were found.");
+    if(archives.Count==0||external&&archives.All(a=>a.Entries.Count==0))throw new IOException("No supported DFF/TXD entries were found in a GTA SA VER2 IMG archive.");
     var txdCategories=new Dictionary<string,HashSet<string>>(CI);
     foreach(var m in modelInfo.Values){HashSet<string> set;if(!txdCategories.TryGetValue(m.Texture,out set))txdCategories[m.Texture]=set=new HashSet<string>(CI);set.Add(m.Category);}
     meta=wall.ElapsedMilliseconds;int total=full?0:budget.Limit;var clock=System.Diagnostics.Stopwatch.StartNew();byte[] buffer=null;

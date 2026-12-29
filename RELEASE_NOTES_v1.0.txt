@@ -5,11 +5,13 @@ Portable Windows application
 QUICK START
 1. Extract the entire ZIP into a writable folder (not Program Files).
 2. Run AssetLibrary.exe. Windows with .NET Framework 4.8 is required.
-3. Choose Textures or Models. In Folders, select + Add folder to index
-   your existing texture images or DFF files.
-4. To build an asset library from your own GTA San Andreas installation,
-   open Settings > Generate GTA asset library and follow the prompts.
-   The original game files are not changed.
+3. Choose Textures or Models and open + Add folder. Choose Add existing
+   folder to index an existing library, Generate from GTA installation,
+   or Generate from IMG archive(s) to create a folder for each selected
+   GTA SA VER2 archive. The original game files are not changed.
+4. When generation completes, choose whether to add the results to both
+   workspaces. Standalone archives lack the full game IDE/IPL metadata,
+   so some models may be uncategorized or missing texture associations.
 5. Search filenames immediately or enable Smart Search to download the
    optional local Normal AI model and its portable runtime. Downloads
    require internet; local inference does not require Ollama or an account.
@@ -23,7 +25,7 @@ The executable filename and underlying data layout are unchanged.
 
 MAIN FEATURES
 - Textures: filename and AI search, categories, filters, favorites, projects,
-  image similarity, seamless indicators, tiled and alpha previews.
+  image similarity, seamless indicators and direction filters, tiled and alpha previews.
 - Models: textured DFF previews, linked materials, copying with textures,
   collision copying, transparent PNG preview export.
 - Copy collision creates a single matching COL record on the Windows
@@ -36,7 +38,9 @@ MAIN FEATURES
 
 FOLDER MANAGEMENT
 - All folders replaces All libraries.
-- + Add folder is directly below All folders in both workspaces.
+- + Add folder is directly below All folders in both workspaces. It opens
+  a menu for existing folders, game installation imports and standalone IMG
+  imports.
 - Remove folders replaces Remove library; selection is still one folder
   at a time. The automatically generated model library remains included.
 - The sidebar is headed Folders; search bars gain the space previously
@@ -77,7 +81,7 @@ Keep a backup of Data and Cache before updating. For a reproducible bug,
 report the app version, Windows version, selected workspace, relevant
 filename or query, and what happened. Do not share private assets.
 
-Build verification: 384 automated C# logic/geometry checks and 4 mocked
+Build verification: 392 automated C# logic/geometry checks and 4 mocked
 Python worker pipeline tests passed. The Windows executable compiled
 successfully with seven icon sizes. Windows UI, clipboard, actual GTA
 assets, GPU installation and startup timing remain unverified in the

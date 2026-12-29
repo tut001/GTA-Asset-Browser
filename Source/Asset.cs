@@ -2,6 +2,7 @@ using System.Collections.Generic;
 namespace ThorAssetLibrary {
  public sealed class Asset {
   public string Path {get;set;} public long Bytes {get;set;} public long Modified {get;set;}
+  public int? SeamlessAxes {get;set;} // null: not checked; 0-3: horizontal/vertical flags
   public int Width {get;set;} public int Height {get;set;} public bool Transparent {get;set;}
   public bool IsAnalyzed(){return Width>0&&Height>0&&!string.IsNullOrEmpty(Hash);}
   public string LodSource {get;set;}

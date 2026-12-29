@@ -16,7 +16,7 @@ namespace ThorAssetLibrary {
    using(var input=new StreamReader(Console.OpenStandardInput(),Encoding.UTF8))
    using(var cancel=new CancellationTokenSource()){
     try{
-     if(args.Length!=4||(args[3]!="raw"&&args[3]!="png"))throw new IOException("Invalid extraction request.");
+     if(args.Length!=4||(args[3]!="raw"&&args[3]!="png"&&args[3]!="img"))throw new IOException("Invalid extraction request.");
      // Windows background mode reduces CPU, I/O and memory scheduling priority.
      // Fail closed rather than extracting at normal priority.
      if(!SetPriorityClass(GetCurrentProcess(),0x00100000u))throw new IOException("Could not enable Windows background processing mode.");
@@ -27,18 +27,18 @@ namespace ThorAssetLibrary {
      if(!full)cancel.CancelAfter((ExtractionBudget.TrialSeconds+5)*1000);
      string source=Decode(args[1]),dest=Decode(args[2]);Action<string,int,int> progress=(message,n,total)=>Send(output,"P\t"+n+"\t"+total+"\t"+Encode(message));
      var pressure=new ExtractionPressure(full?Path.GetDirectoryName(dest):null);
-     var result=args[3]=="png"?GtaPngTest.Generate(source,dest,cancel.Token,progress,GtaTxd.SavePng,pressure.Check,full):GtaImport.Generate(source,dest,cancel.Token,progress,pressure.Check,full);
+     var result=args[3]=="png"?GtaPngTest.Generate(source,dest,cancel.Token,progress,GtaTxd.SavePng,pressure.Check,full):GtaImport.Generate(source,dest,cancel.Token,progress,pressure.Check,full,args[3]=="img");
      cancel.Token.ThrowIfCancellationRequested();
-     if(args[3]=="raw")File.WriteAllText(Path.Combine(dest,GtaPngTest.Marker),full?"Raw IMG extraction completed. See import warnings for skipped entries.":"Completed bounded raw IMG extraction test. This is not a full export.");
+     if(args[3]!="png")File.WriteAllText(Path.Combine(dest,GtaPngTest.Marker),full?"Raw IMG extraction completed. See import warnings for skipped entries.":"Completed bounded raw IMG extraction test. This is not a full export.");
      Send(output,"R\t"+result.Models+"\t"+result.Dictionaries+"\t"+result.Textures+"\t"+result.Warnings);
      return 0;
     }catch(OperationCanceledException){return 2;}
     catch(Exception e){try{Send(output,"E\t"+Encode(e.Message));}catch{}return 1;}
    }
   }
-  public static GtaImportResult Run(string exe,string root,string dest,bool png,CancellationToken token,Action<string,int,int> progress,Func<bool> responsive=null,bool full=false){
+  public static GtaImportResult Run(string exe,string root,string dest,bool png,CancellationToken token,Action<string,int,int> progress,Func<bool> responsive=null,bool full=false,bool external=false){
    token.ThrowIfCancellationRequested();
-   var psi=new ProcessStartInfo(exe,(full?"--gta-extraction ":"--gta-extraction-test ")+Encode(root)+" "+Encode(dest)+" "+(png?"png":"raw")){
+   var psi=new ProcessStartInfo(exe,(full?"--gta-extraction ":"--gta-extraction-test ")+Encode(root)+" "+Encode(dest)+" "+(png?"png":external?"img":"raw")){
     UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
    using(var child=Process.Start(psi)){
     if(child==null)throw new IOException("Could not launch extraction worker.");

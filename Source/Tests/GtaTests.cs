@@ -84,6 +84,15 @@ static class GtaTests {
     fw.Write(Encoding.ASCII.GetBytes("VER2"));fw.Write(2u);Entry(fw,"road.dff",1);Entry(fw,"road.txd",2);
     fixture.Position=2048;WriteChunk(fw,0x10,new byte[]{1,2,3,4});fixture.Position=4096;fw.Write(txd);File.WriteAllBytes(img,fixture.ToArray());
    }
+   string externalImg=Path.Combine(dir,"custom.img");File.Copy(img,externalImg);
+   string externalOutput=GtaImport.NewOutput(dir,true,externalImg);var externalRaw=GtaImport.Generate(externalImg,externalOutput,CancellationToken.None,(_,_,_)=>{},null,true,true);
+   check(externalRaw.Models==1&&externalRaw.Dictionaries==1&&File.Exists(Path.Combine(externalOutput,"Uncategorized","Models","road.dff")),"external IMG extracts without a GTA installation");
+   check(Path.GetFileName(externalOutput)=="custom Assets"&&GtaImport.NewOutput(dir,true,externalImg)!=externalOutput,"external IMG generates distinct named folders");
+   File.WriteAllText(Path.Combine(externalOutput,GtaPngTest.Marker),"complete");
+   var externalPng=GtaPngTest.Generate(externalOutput,GtaPngTest.NewOutput(externalOutput,true),CancellationToken.None,(_,_,_)=>{},(tex,path)=>File.WriteAllBytes(path,new byte[]{1}),null,true);
+   check(externalPng.Textures==1&&Directory.EnumerateFiles(externalOutput,"*.png",SearchOption.AllDirectories).Count()==1,"external IMG TXD conversion into same folder");
+   string invalidImg=Path.Combine(dir,"invalid.img");File.WriteAllText(invalidImg,"not an IMG");bool invalidRejected=false;try{GtaImport.Generate(invalidImg,GtaImport.NewOutput(dir,true,invalidImg),CancellationToken.None,(_,_,_)=>{},null,true,true);}catch(IOException){invalidRejected=true;}
+   check(invalidRejected,"malformed external IMG rejected");
    var stoppedOut=GtaImport.NewOutput(dir);bool pressureStopped=false;
    try{GtaImport.Generate(game,stoppedOut,CancellationToken.None,(_,_,_)=>{},_=>{throw new InvalidOperationException("test pressure");});}
    catch(InvalidOperationException){pressureStopped=true;}

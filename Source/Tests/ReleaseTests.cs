@@ -61,6 +61,11 @@ class ReleaseTests {
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(y*16))==1,"seamless horizontal only");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(x*16))==2,"seamless vertical only");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey((x+y)*8))==0,"seamless neither axis");
+  check(SeamlessRules.Matches(null,0)&&!SeamlessRules.Matches(null,1)&&!SeamlessRules.Matches(0,1),"seamless filter keeps unchecked assets only in all textures");
+  check(new[]{1,2,3}.All(x=>SeamlessRules.Matches(x,1))&&!SeamlessRules.Matches(0,1),"any seamless direction filter");
+  check(SeamlessRules.Matches(3,2)&&!SeamlessRules.Matches(1,2)&&!SeamlessRules.Matches(2,2),"both direction filter");
+  check(SeamlessRules.Matches(1,3)&&!SeamlessRules.Matches(3,3)&&SeamlessRules.Matches(2,4)&&!SeamlessRules.Matches(3,4),"one-direction filters are exact");
+
   string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
   try{
    var oldRoot=Path.Combine(root,"old");var newRoot=Path.Combine(root,"new");Directory.CreateDirectory(newRoot);
