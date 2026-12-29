@@ -66,7 +66,7 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 RC8 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC9 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
    modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
@@ -588,7 +588,7 @@ namespace ThorAssetLibrary {
     Action<string,int,int> update=(title,n,total)=>((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create(title,n,total));
     try{
      var wait=Stopwatch.StartNew();
-     while(aiBusy||searchToken!=null){token.ThrowIfCancellationRequested();if(wait.ElapsedMilliseconds>10000)throw new IOException("AI did not stop in time. No extraction was started.");await Task.Delay(100,token);}
+     while(aiBusy||searchToken!=null||modelWorkspace.VisualIndexBusy){token.ThrowIfCancellationRequested();if(wait.ElapsedMilliseconds>20000)throw new IOException("AI did not stop in time. No extraction was started.");await Task.Delay(100,token);}
      token.ThrowIfCancellationRequested();Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());beat.Start();
      foreach(string source in sources){
       token.ThrowIfCancellationRequested();
@@ -616,7 +616,10 @@ namespace ThorAssetLibrary {
      }
      finished=true;outcome=browse?"GTA source ready · "+generatedFolders.Count+" source(s) indexed directly · "+importWatch.Elapsed.TotalSeconds.ToString("0.0")+" s":"Extraction complete · "+modelsCount+" DFF · "+dictCount+" TXD · "+pngCount+" PNG · "+warningsCount+" warnings";
     }catch(OperationCanceledException){outcome="Extraction cancelled · completed files kept in "+output;}
-    catch(Exception e){outcome="Extraction stopped: "+e.Message;}
+    catch(Exception e){
+     try{File.AppendAllText(Path.Combine(store.DataDir,"source-import-errors.txt"),DateTime.UtcNow.ToString("o")+" · "+(browse?"Direct source import":"Extraction")+Environment.NewLine+e.ToString()+Environment.NewLine+Environment.NewLine);}catch{}
+     outcome=(browse?"Could not add GTA source: ":"Extraction stopped: ")+e.Message+"\n\nDetails: Data/source-import-errors.txt";
+    }
     finally{
      if(browse)try{File.AppendAllText(Path.Combine(store.DataDir,"source-import-timing.txt"),DateTime.UtcNow.ToString("o")+" · "+(external?"IMG":"Installation")+" · "+importWatch.Elapsed.TotalSeconds.ToString("0.00")+" s · "+reusedSources+" cached / "+sources.Length+" sources · "+(finished?"complete":"interrupted")+Environment.NewLine);}catch{}
      beat.Stop();scanning=false;gtaExtracting=false;scanToken.Dispose();scanToken=null;cancel.Enabled=false;progress.Visible=false;add.Enabled=refresh.Enabled=true;remove.Enabled=folders.SelectedIndex>=0;smartButton.Enabled=true;

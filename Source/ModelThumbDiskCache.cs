@@ -16,7 +16,7 @@ namespace ThorAssetLibrary {
    // Avoid persisting these until their material-specific source is tracked.
    if(entry.TextureDictionaries.Length==0)return null;
    string text=key+(entry.PlayerPart?"|clothing-v34":"")+"|"+string.Join("|",entry.TextureDictionaries.Select(FileStamp));
-   using(var sha=SHA256.Create())return Path.Combine(root,BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","")+".png");
+   using(var sha=AssetFingerprint.Create())return Path.Combine(root,BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","")+".png");
   }
   internal static Bitmap Read(string path){if(path==null||!File.Exists(path))return null;try{using(var b=new Bitmap(path))return new Bitmap(b);}catch{return null;}}
   internal static void Save(string path,Bitmap image){

@@ -38,14 +38,14 @@ namespace ThorAssetLibrary {
   }}
   static string Hex(byte[] bytes)=>BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();
   internal static string Fingerprint(ModelEntry entry,Dictionary<string,string> memo,CancellationToken token,ModelFileHashCache files=null){
-   string Hash(string file){token.ThrowIfCancellationRequested();if(memo.TryGetValue(file,out var known))return known;if(files!=null){string cached=files.Hash(file,token);memo[file]=cached;return cached;}using(var input=ArchiveIO.OpenRead(file))using(var sha=SHA256.Create()){string value=Hex(sha.ComputeHash(input));memo[file]=value;return value;}}
+   string Hash(string file){token.ThrowIfCancellationRequested();if(memo.TryGetValue(file,out var known))return known;if(files!=null){string cached=files.Hash(file,token);memo[file]=cached;return cached;}using(var input=ArchiveIO.OpenRead(file))using(var sha=AssetFingerprint.Create()){string value=Hex(sha.ComputeHash(input));memo[file]=value;return value;}}
    var parts=new List<string>{entry.PlayerPart?"model-views-player-v6":entry.Category=="Skins"?"model-views-skin-v3":"model-views-v1",entry.Category,Hash(entry.Path)};
    foreach(var dict in entry.TextureDictionaries)if(ArchiveIO.Exists(dict))parts.Add(Hash(dict));
    foreach(var folder in entry.TextureFolders){
     if(!Directory.Exists(folder))continue;string key="folder:"+folder;
     if(!memo.TryGetValue(key,out var digest)){var p=new List<string>();foreach(var file in Directory.EnumerateFiles(folder).Where(x=>new[]{".png",".jpg",".bmp"}.Contains(Path.GetExtension(x),StringComparer.OrdinalIgnoreCase)).OrderBy(x=>Path.GetFileName(x),StringComparer.OrdinalIgnoreCase)){p.Add(Path.GetFileName(file).ToLowerInvariant()+":"+Hash(file));}digest=string.Join("|",p);memo[key]=digest;}parts.Add(digest);
    }
-   using(var sha=SHA256.Create())return Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n",parts))));
+   using(var sha=AssetFingerprint.Create())return Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n",parts))));
   }
  }
 }

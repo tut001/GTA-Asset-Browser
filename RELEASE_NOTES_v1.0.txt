@@ -137,3 +137,14 @@ RC8 — automatic model AI and release preparation
   alongside development. This candidate is unsigned.
 - 424 automated C# checks passed in the Linux test harness; actual Windows
   responsiveness and real-GTA indexing remain to be verified.
+
+RC9 — Windows IMG import compatibility
+- Local asset identities use an independent SHA-256 provider on Windows,
+  avoiding the default .NET Framework CNG hashing path associated with
+  STATUS_INVALID_HANDLE (-1073741816). Existing fingerprints remain identical.
+- The import waits for cancelled model indexing to finish before catalog work.
+- Failed source imports record an exception trace in Data/source-import-errors.txt
+  for local troubleshooting; the log is not sent anywhere automatically.
+- Added a Windows .NET Framework archive smoke test and an explicit, manually
+  triggered unsigned beta publishing step. Normal builds do not publish.
+- Fast startup and automatic model analysis remain unchanged.

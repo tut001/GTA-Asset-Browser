@@ -62,7 +62,7 @@ namespace ThorAssetLibrary {
    if(fi.Length!=a.Bytes||fi.LastWriteTimeUtc.Ticks!=a.Modified)throw new IOException("File changed during scan; rescan.");
    using(var file=new FileStream(a.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
    using(var stream=a.Bytes<=1024*1024?ReadSmall(file,a.Bytes):(Stream)file) {
-    using(var sha=SHA256.Create())a.Hash=Hex(sha.ComputeHash(stream));
+    using(var sha=AssetFingerprint.Create())a.Hash=Hex(sha.ComputeHash(stream));
     token.ThrowIfCancellationRequested();stream.Position=0;
     using(var img=Image.FromStream(stream,false,false)) {
      a.Width=img.Width;a.Height=img.Height;

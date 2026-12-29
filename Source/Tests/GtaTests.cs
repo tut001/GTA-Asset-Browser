@@ -9,6 +9,22 @@ static class GtaTests {
  static byte[] Chunk(uint id,byte[] data){using var m=new MemoryStream();using var w=new BinaryWriter(m);WriteChunk(w,id,data);return m.ToArray();}
  static void Entry(BinaryWriter w,string name,uint sector=1,ushort sectors=1){w.Write(sector);w.Write(sectors);w.Write((ushort)0);var n=new byte[24];Encoding.ASCII.GetBytes(name).CopyTo(n,0);w.Write(n);}
  public static void Run(Action<bool,string> check){
+  // The chosen provider must preserve the exact digest across repeated hashing.
+  using(var sha=AssetFingerprint.Create()){
+   string expected="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+   var abc=Encoding.ASCII.GetBytes("abc");
+   bool equal=true;
+   for(int i=0;i<256;i++){
+    equal &= BitConverter.ToString(sha.ComputeHash(abc)).Replace("-","").ToLowerInvariant()==expected;
+    sha.Initialize();sha.TransformBlock(abc,0,1,abc,0);sha.TransformFinalBlock(abc,1,2);
+    equal &= BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant()==expected;
+   }
+   check(equal,"local fingerprint provider repeated whole/streaming SHA-256 equivalence");
+  }
+  var parallelResults=new bool[8];
+  System.Threading.Tasks.Parallel.For(0,parallelResults.Length,i=>{using(var hash=AssetFingerprint.Create())parallelResults[i]=Enumerable.Range(0,200).All(_=>BitConverter.ToString(hash.ComputeHash(Encoding.ASCII.GetBytes("abc"))).Replace("-","").ToLowerInvariant()=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");});
+  check(parallelResults.All(x=>x),"parallel local fingerprints each own a separate SHA-256 context");
+
   using var m=new MemoryStream(new byte[4096]);using var w=new BinaryWriter(m);w.Write(Encoding.ASCII.GetBytes("VER2"));w.Write(2u);Entry(w,"road.dff");Entry(w,"../bad.dff");m.Position=2048;WriteChunk(w,0x10,new byte[]{1,2,3,4});m.Position=0;
   var entries=GtaArchive.ReadDirectory(m);check(entries.Count==1&&entries[0].Offset==2048&&entries[0].Size==2048,"VER2 directory and unsafe filename rejection");
   check(GtaArchive.ReadEntry(m,entries[0],CancellationToken.None).Length==16,"remove zero sector padding from valid RW chunk");
@@ -42,7 +58,7 @@ static class GtaTests {
   check(textures.Length==1&&textures[0].Name=="red"&&textures[0].Width==4&&textures[0].Bgra.SequenceEqual(red),"TXD native chunk extraction");
   var firstNative=n.ToArray();var withMips=firstNative.Concat(new byte[]{8,0,0,0,1,2,3,4,5,6,7,8}).ToArray();withMips[85]=2;
   var changedNative=(byte[])firstNative.Clone();changedNative[92]=255;
-  using(var sha=System.Security.Cryptography.SHA256.Create()){
+  using(var sha=AssetFingerprint.Create()){
    var baseA=GtaTxd.BaseFingerprint(firstNative,0,firstNative.Length,sha);
    var baseB=GtaTxd.BaseFingerprint(withMips,0,withMips.Length,sha);
    var baseC=GtaTxd.BaseFingerprint(changedNative,0,changedNative.Length,sha);

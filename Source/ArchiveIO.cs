@@ -53,7 +53,7 @@ namespace ThorAssetLibrary {
    var direct=assets.Where(a=>IsVirtual(a.Path)&&a.IsAnalyzed()).ToList();
    var groups=direct.GroupBy(a=>a.Hash,StringComparer.OrdinalIgnoreCase).ToList();
    var ordered=groups.OrderBy(g=>rows[g.First().Path].Source,CI).ThenBy(g=>rows[g.First().Path].Offset).ToList();
-   int n=0;using(var sha=System.Security.Cryptography.SHA256.Create())foreach(var group in ordered){
+   int n=0;using(var sha=AssetFingerprint.Create())foreach(var group in ordered){
     token.ThrowIfCancellationRequested();string key=group.Select(a=>a.BaseHash).FirstOrDefault(k=>!string.IsNullOrEmpty(k));
     if(key==null)try{var row=rows[group.First().Path];var b=Read(row);key=GtaTxd.BaseFingerprint(b,0,b.Length,sha);}catch(Exception e) when(e is IOException||e is InvalidDataException||e is ArgumentException||e is OverflowException){}
     if(key!=null)foreach(var a in group)if(a.BaseHash==null)a.BaseHash=key;

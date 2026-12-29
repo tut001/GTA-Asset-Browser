@@ -25,7 +25,7 @@ namespace ThorAssetLibrary {
   // Header and compressed-payload inventory: no raster decode or PNG writes.
   public static List<NativeInfo> Inventory(byte[] b,int length,CancellationToken token){
    var list=new List<NativeInfo>();if(length<12||U(b,0)!=0x16)throw new InvalidDataException("Not a TXD dictionary.");
-   int root=End(b,0,length);using(var sha=System.Security.Cryptography.SHA256.Create())for(int pos=12;pos<root;){
+   int root=End(b,0,length);using(var sha=AssetFingerprint.Create())for(int pos=12;pos<root;){
     token.ThrowIfCancellationRequested();int end=End(b,pos,root);if(U(b,pos)==0x15&&end-pos>=24&&U(b,pos+12)==1){
      int at=pos+24,nativeEnd=End(b,pos+12,end);if(nativeEnd-at>=88){
       uint platform=U(b,at),raster=U(b,at+72),format=U(b,at+76);int w=W(b,at+80),h=W(b,at+82),flags=b[at+87],depth=b[at+84];
@@ -61,7 +61,7 @@ namespace ThorAssetLibrary {
    return BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant();
   }
   internal static string PixelFingerprint(Texture texture){
-   using(var sha=System.Security.Cryptography.SHA256.Create()){
+   using(var sha=AssetFingerprint.Create()){
     var header=Encoding.ASCII.GetBytes(texture.Width+":"+texture.Height+":");sha.TransformBlock(header,0,header.Length,header,0);
     var b=texture.Bgra;sha.TransformBlock(b,0,b.Length,b,0);sha.TransformFinalBlock(new byte[0],0,0);
     return BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant();

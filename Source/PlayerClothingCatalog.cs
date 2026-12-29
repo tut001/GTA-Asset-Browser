@@ -46,7 +46,7 @@ namespace ThorAssetLibrary {
      if(!indexes.TryGetValue(path,out var map)){using(var stream=File.OpenRead(path))map=GtaArchive.ReadDirectory(stream).Where(e=>e.Name.EndsWith(".txd",StringComparison.OrdinalIgnoreCase)).GroupBy(e=>e.Name,StringComparer.OrdinalIgnoreCase).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.OrdinalIgnoreCase);indexes[path]=map;}
      if(!map.TryGetValue(name+".txd",out var entry))continue;
      var info=new FileInfo(path);string stamp;
-     using(var sha=System.Security.Cryptography.SHA256.Create())stamp=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(path+"|"+info.Length+"|"+info.LastWriteTimeUtc.Ticks))).Replace("-","").Substring(0,20);
+     using(var sha=AssetFingerprint.Create())stamp=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(path+"|"+info.Length+"|"+info.LastWriteTimeUtc.Ticks))).Replace("-","").Substring(0,20);
      string folder=Path.Combine(cache,stamp),target=Path.Combine(folder,name+".txd");if(File.Exists(target))return target;
      byte[] bytes;using(var stream=File.OpenRead(path))bytes=GtaArchive.ReadEntry(stream,entry,token);
      Directory.CreateDirectory(folder);string tmp=target+".tmp";File.WriteAllBytes(tmp,bytes);if(!File.Exists(target))File.Move(tmp,target);else File.Delete(tmp);return target;

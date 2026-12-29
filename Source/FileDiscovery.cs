@@ -46,7 +46,7 @@ namespace ThorAssetLibrary {
    var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    var chunk=new List<Asset>(512);var flushClock=System.Diagnostics.Stopwatch.StartNew();
    Action flush=()=>{if(chunk.Count>0&&onBatch!=null){onBatch(chunk);chunk=new List<Asset>(512);flushClock.Restart();}};
-   using(var cacheHasher=SHA256.Create())foreach(string root in folders) {
+   using(var cacheHasher=AssetFingerprint.Create())foreach(string root in folders) {
     token.ThrowIfCancellationRequested();
     if(!Directory.Exists(root)){Warn(report,"Unavailable folder: "+root);report.Assets.AddRange(previous.Where(a=>Within(a.Path,root)&&seen.Add(a.Path)));continue;}
     if(ArchiveIO.IsMounted(root)){

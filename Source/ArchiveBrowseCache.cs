@@ -27,7 +27,7 @@ namespace ThorAssetLibrary {
    }
    var sb=new StringBuilder();sb.AppendLine(source.ToUpperInvariant());
    foreach(var path in paths.OrderBy(p=>p,StringComparer.OrdinalIgnoreCase)){token.ThrowIfCancellationRequested();var info=new FileInfo(path);sb.Append(path.ToUpperInvariant()).Append('|').Append(info.Length).Append('|').Append(info.LastWriteTimeUtc.Ticks).AppendLine();}
-   using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-","").ToLowerInvariant();
+   using(var sha=AssetFingerprint.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-","").ToLowerInvariant();
   }
   static string Label(string source,bool external)=>GtaArchive.SafePart(external?Path.GetFileName(source):Path.GetFileName(Canonical(source)));
   internal static string NewCache(string parent,string source,bool external){

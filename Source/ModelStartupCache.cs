@@ -16,7 +16,7 @@ namespace ThorAssetLibrary {
   internal string Hash(string file,CancellationToken token){
    token.ThrowIfCancellationRequested();ArchiveIO.Stat(file,out long size,out long ticks);
    if(!force&&saved.TryGetValue(file,out var stamp)&&stamp.Size==size&&stamp.Ticks==ticks)return stamp.Hash;
-   using(var stream=ArchiveIO.OpenRead(file))using(var sha=SHA256.Create()){
+   using(var stream=ArchiveIO.OpenRead(file))using(var sha=AssetFingerprint.Create()){
     var result=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
     ArchiveIO.Stat(file,out long currentSize,out long currentTicks);if(currentSize!=size||currentTicks!=ticks)throw new IOException("Asset changed during indexing.");
     saved[file]=new Stamp{Size=size,Ticks=ticks,Hash=result};dirty=true;return result;
