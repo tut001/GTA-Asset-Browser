@@ -42,7 +42,7 @@ namespace ThorAssetLibrary {
   SmartSearch smart; CancellationTokenSource aiToken; bool aiBusy,smartMode,aiClosing,aiDownloading,aiRestart,manualAnalysis; volatile int searchGeneration; string similarHash; string queuedAnalysis,queuedScope;
   readonly RowStyle libraryRows;
   AltMenuFilter altFilter;
-  HoverWheelRouter wheelRouter;
+  HoverWheelRouter wheelRouter;ModelInputActivity modelInput;
   readonly ProgressBar progress=new ProgressBar();
   readonly TimerAlias debounce=new TimerAlias();
   readonly TimerAlias batchTimer=new TimerAlias{Interval=1000};
@@ -66,10 +66,10 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC8 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
-   modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;}){Visible=false};
+   modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
    projectWorkspace=new ProjectWorkspace(data,store,Save,modelWorkspace.ReadProjectCatalog){Visible=false};modelWorkspace.ProjectAdded+=projectWorkspace.RememberProject;
    smartButton=Button("AI enabled",ToggleSmart);
    search.Dock=DockStyle.None;search.BackColor=Theme.Control;search.ForeColor=Theme.Text;search.BorderStyle=BorderStyle.None;search.Font=new Font("Segoe UI",12);
@@ -194,7 +194,7 @@ namespace ThorAssetLibrary {
      if(IsDisposed)return;data.ApplyLoaded(loaded);
      int savedZoom=data.TileSize;zoom.Value=Math.Max(96,Math.Min(248,savedZoom));grid.Tile=zoom.Value;
      modelWorkspace.ApplySavedPreferences();RestoreWindowPlacement();frameLayout();UpdateLists();ClearFiltersCore(false);left.PerformLayout();left.Invalidate(true);zoom.Invalidate();
-     SendMessage(search.Handle,0x1501,new IntPtr(1),"Search filenames…");altFilter=new AltMenuFilter(this);Application.AddMessageFilter(altFilter);wheelRouter=new HoverWheelRouter(this);Application.AddMessageFilter(wheelRouter);
+     SendMessage(search.Handle,0x1501,new IntPtr(1),"Search filenames…");altFilter=new AltMenuFilter(this);Application.AddMessageFilter(altFilter);wheelRouter=new HoverWheelRouter(this);Application.AddMessageFilter(wheelRouter);modelInput=new ModelInputActivity(this,modelWorkspace.NotifyActivity);Application.AddMessageFilter(modelInput);
      startupLoading=false;top.Enabled=body.Enabled=true;Filter();status.Text=data.Folders.Count==0?"Add a folder to begin.":"Ready · "+data.Assets.Count.ToString("N0")+" textures";
      double catalogMs=watch.Elapsed.TotalMilliseconds;bool recovered=store.RecoveredFromBackup;
      if(recovered)MessageBox.Show(this,"The library index could not be read. The previous saved version was recovered. Your original index and backup are kept.","Recovered library",MessageBoxButtons.OK,MessageBoxIcon.Warning);
@@ -203,7 +203,7 @@ namespace ThorAssetLibrary {
      try{File.AppendAllText(Path.Combine(store.DataDir,"startup-timing.txt"),DateTime.UtcNow.ToString("o")+" · catalog and UI "+catalogMs.ToString("0")+" ms"+Environment.NewLine);}catch{}
     }catch(Exception ex){if(!IsDisposed){status.Text="Could not open saved catalog: "+ex.Message;MessageBox.Show(this,ex.Message,"Open library",MessageBoxButtons.OK,MessageBoxIcon.Error);}}
    };
-   FormClosed+=(o,e)=>{if(IsHandleCreated)TaskbarIdentity.Apply(Handle,Application.ExecutablePath,true);workspaceMenu.Dispose();folderMenu.Dispose();seamlessToken?.Cancel();if(altFilter!=null)Application.RemoveMessageFilter(altFilter);if(wheelRouter!=null)Application.RemoveMessageFilter(wheelRouter);if(searchToken!=null)searchToken.Cancel();if(smart!=null)smart.Dispose();};
+   FormClosed+=(o,e)=>{if(IsHandleCreated)TaskbarIdentity.Apply(Handle,Application.ExecutablePath,true);workspaceMenu.Dispose();folderMenu.Dispose();seamlessToken?.Cancel();if(altFilter!=null)Application.RemoveMessageFilter(altFilter);if(wheelRouter!=null)Application.RemoveMessageFilter(wheelRouter);if(modelInput!=null)Application.RemoveMessageFilter(modelInput);if(searchToken!=null)searchToken.Cancel();if(smart!=null)smart.Dispose();};
    batchTimer.Tick+=(o,e)=>DrainMetadata(true);discoveryTimer.Tick+=(o,e)=>DrainDiscovery();
    UpdateSelection();status.Text="Opening saved catalog…";
    int orphanCount=BrowserDefaults.Unassigned(data).Count;if(orphanCount>0)status.Text=orphanCount.ToString("N0")+" indexed textures have no registered library · add their source folder before rescanning.";
@@ -672,6 +672,7 @@ namespace ThorAssetLibrary {
   }
   async void StartAI(){
    if(startupLoading||!textureWorkspaceActive||aiBusy||!smartMode||smart==null||!smart.Installed||scanning||aiResumeDeferred)return;
+   if(modelWorkspace.VisualIndexBusy){await Task.Delay(350);if(!IsDisposed&&textureWorkspaceActive&&!textureAiAttempted&&!aiBusy)StartAI();return;}
    textureAiAttempted=true;
    var engine=smart;aiRestart=false;aiBusy=true;cancel.Enabled=true;aiToken=new CancellationTokenSource();var token=aiToken.Token;UpdateSmartControls();
    var snapshot=data.Assets.ToList();bool identityChanged=snapshot.Any(a=>a.BaseHash==null&&ArchiveIO.IsVirtual(a.Path));bool skipLod=hideLod.Checked,skipRadar=hideRadar.Checked;var assets=new List<Asset>();
@@ -769,6 +770,15 @@ namespace ThorAssetLibrary {
   protected override void WndProc(ref Message m){
    if(m.Msg==0x0112&&((long)m.WParam&0xFFF0)==0xF100&&m.LParam==IntPtr.Zero)return;
    base.WndProc(ref m);
+  }
+  sealed class ModelInputActivity:IMessageFilter{
+   readonly Form form;readonly Action touch;
+   internal ModelInputActivity(Form form,Action touch){this.form=form;this.touch=touch;}
+   public bool PreFilterMessage(ref Message m){
+    // Keyboard and mouse actions inside this app take precedence over background rendering.
+    if(form.ContainsFocus&&((m.Msg>=0x100&&m.Msg<=0x109)||(m.Msg>=0x200&&m.Msg<=0x20e)))touch();
+    return false;
+   }
   }
   sealed class AltMenuFilter:IMessageFilter{
    readonly MainForm form;readonly BareAltState state=new BareAltState();

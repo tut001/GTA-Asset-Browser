@@ -9,12 +9,12 @@ Get the portable ZIP from GitHub Releases, extract the entire folder and run `GT
 ## Folder import
 Use **+ Add folder** in either workspace to add an existing asset folder, GTA installation, or standalone GTA SA VER2 IMG archive(s). GTA and IMG sources now use direct read-only archive catalogs: metadata and compressed texture fingerprints are recorded without extracting DFF/TXD/PNG files. Preview and AI load data on demand from the original archives. Only selected assets are materialized for clipboard/drag-and-drop/export. Add a changed archive again to refresh its catalog. Native format/alpha metadata can be approximate. Identical texture detection compares the highest-resolution native raster, ignoring lower mip levels; smaller archive search result sets also compare exact decoded pixels. Cross-format equality with separately exported PNGs is not guaranteed. Previously saved AI vectors are reused for equivalent base rasters. Model catalogs prepare in the background when new sources are added.
 
-Choose **Generate asset folder** only when a separate extracted library is desired; this remains a disk-intensive operation. Browsing and filename search never require full AI indexing. Texture semantic search starts analysis on demand (or use Settings > Analyze textures); Models uses the optional Analyze models button for full visual coverage. Saved vectors remain available. Texture and model workspaces share folders. The compact library catalog keeps the previous JSON as a migration snapshot; use Rescan to refresh files changed externally. In Textures, use **Seamless** to filter either or both axes.
+Choose **Generate asset folder** only when a separate extracted library is desired; this remains a disk-intensive operation. Browsing and filename search never require full AI indexing. Texture semantic search starts analysis on demand (or use Settings > Analyze textures); Model AI analysis starts automatically while the Models workspace is idle. It yields to browsing and resumes when the workspace is active again. Saved vectors remain available. Texture and model workspaces share folders. The compact library catalog keeps the previous JSON as a migration snapshot; use Rescan to refresh files changed externally. In Textures, use **Seamless** to filter either or both axes.
 
 ## Source and development
 - [Build instructions](BUILD.md)
 - [Privacy](PRIVACY.md)
-- [Code signing status](SIGNING.md)
+- [Code signing policy and status](SIGNING.md)
 - [Third-party notices](SmartSearch/THIRD-PARTY.txt)
 - [Training methodology](Training/README.md)
 

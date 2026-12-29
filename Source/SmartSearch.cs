@@ -87,7 +87,7 @@ namespace ThorAssetLibrary {
    var psi=new ProcessStartInfo(Path.Combine(runtime,"python.exe"),"-X utf8 -u \""+Path.Combine(scripts,"worker.py")+"\" \""+model+"\" "+(gpu?"1":"0")){
     UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,WorkingDirectory=runtime};
    psi.EnvironmentVariables["PYTHONUTF8"]="1";psi.EnvironmentVariables["PYTHONIOENCODING"]="utf-8";
-   channel.Process=Process.Start(psi);if(disposed){try{channel.Process.Kill();}catch{}throw new ObjectDisposedException("SmartSearch");}channel.Input=new StreamWriter(channel.Process.StandardInput.BaseStream,new UTF8Encoding(false)){AutoFlush=true};
+   channel.Process=Process.Start(psi);if(ReferenceEquals(channel,indexChannel))try{channel.Process.PriorityClass=ProcessPriorityClass.BelowNormal;}catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}if(disposed){try{channel.Process.Kill();}catch{}throw new ObjectDisposedException("SmartSearch");}channel.Input=new StreamWriter(channel.Process.StandardInput.BaseStream,new UTF8Encoding(false)){AutoFlush=true};
    channel.Process.ErrorDataReceived+=(sender,e)=>{if(!string.IsNullOrEmpty(e.Data))try{File.AppendAllText(Path.Combine(root,"worker.log"),e.Data+Environment.NewLine);}catch{}};channel.Process.BeginErrorReadLine();
   }
   Reply Request(object request,bool query=false){
@@ -154,16 +154,16 @@ namespace ThorAssetLibrary {
   }
   // Render the actual mesh with its material maps, then embed two viewpoints.
   // Keep the visual index isolated from the existing texture ranking/index.
-  internal void IndexModels(List<ModelEntry> entries,CancellationToken token,Action<string,int,int,int> progress,bool forceCheck=false){
+  internal void IndexModels(List<ModelEntry> entries,CancellationToken token,Action<string,int,int,int> progress,bool forceCheck=false,Action waitForQuiet=null,Action fingerprintsReady=null){
    ModelFileHashCache fileHashes=null;
    var memo=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var todo=new List<ModelEntry>();int done=0,failed=0;
    float[][] angleText=null;
    bool fixedView(ModelEntry entry)=>ModelRenderData.IsVehicle(entry.Category)||entry.Category=="Skins"||entry.Category=="Weapons";
    void ChooseAngle(ModelEntry entry,float[][] vectors){if(fixedView(entry)||angleText==null)return;float Quality(float[] v)=>Dot(v,angleText[0])-Dot(v,angleText[1]);entry.PreferredView=Quality(vectors[1])>Quality(vectors[0])+.055f?1:0;}
-   try{foreach(var entry in entries){token.ThrowIfCancellationRequested();try{if(LibraryIndexRecovery.ReuseModelVisual(entry,forceCheck,key=>modelCache.Get(key)!=null)){done++;continue;}if(fileHashes==null)fileHashes=new ModelFileHashCache(Path.Combine(root,"model-file-hashes-v1.bin"),forceCheck);entry.VisualKey=ModelVisualCache.Fingerprint(entry,memo,token,fileHashes);var existing=modelCache.Get(entry.VisualKey);if(existing!=null){done++;}else todo.Add(entry);}catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException||ex is ArgumentException){failed++;}}}finally{fileHashes?.Save();}
-   if(todo.Count==0)return;
+   try{foreach(var entry in entries){token.ThrowIfCancellationRequested();try{if(LibraryIndexRecovery.ReuseModelVisual(entry,forceCheck,key=>modelCache.Get(key)!=null)){done++;continue;}waitForQuiet?.Invoke();if(fileHashes==null)fileHashes=new ModelFileHashCache(Path.Combine(root,"model-file-hashes-v1.bin"),forceCheck);entry.VisualKey=ModelVisualCache.Fingerprint(entry,memo,token,fileHashes);var existing=modelCache.Get(entry.VisualKey);if(existing!=null){done++;}else todo.Add(entry);}catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException||ex is ArgumentException){failed++;}}}finally{fileHashes?.Save();}
+   token.ThrowIfCancellationRequested();if(todo.Count>0)fingerprintsReady?.Invoke();if(todo.Count==0)return;
    progress("Indexing models",done,entries.Count,failed);
-   angleText=TextEmbeddings(new[]{"a clear recognizable three dimensional object in a useful three quarter product view","an awkward cropped or edge-on view of an unrecognizable object"},token,out _);
+   if(todo.Any(entry=>!fixedView(entry)))angleText=TextEmbeddings(new[]{"a clear recognizable three dimensional object in a useful three quarter product view","an awkward cropped or edge-on view of an unrecognizable object"},token,out _);
    var jobs=new List<Tuple<ModelEntry,int>>();var views=new List<string>();var scheduled=new HashSet<string>();System.Threading.Tasks.Task<Reply> inference=null;List<Tuple<ModelEntry,int>> pending=null;
    void Finish(){
     if(inference==null)return;var task=inference;var current=pending;inference=null;pending=null;var r=task.GetAwaiter().GetResult();
@@ -171,10 +171,10 @@ namespace ThorAssetLibrary {
     var batch=new List<KeyValuePair<string,float[][]>>();int at=0;foreach(var job in current){var a=Decode(r.vectors[at++]);var b=job.Item2==2?Decode(r.vectors[at++]):a;if(a==null||b==null){failed++;continue;}var pair=new[]{a,b};batch.Add(new KeyValuePair<string,float[][]>(job.Item1.VisualKey,pair));ChooseAngle(job.Item1,pair);done++;}modelCache.PutBatch(batch);
     progress("Indexing models",done,entries.Count,failed);
    }
-   void Flush(){if(jobs.Count==0)return;Finish();token.ThrowIfCancellationRequested();var rgb=views.ToArray();pending=jobs.ToList();inference=System.Threading.Tasks.Task.Run(()=>Request(new{op="model_views",rgb=rgb}));jobs.Clear();views.Clear();}
+   void Flush(){if(jobs.Count==0)return;Finish();token.ThrowIfCancellationRequested();waitForQuiet?.Invoke();var rgb=views.ToArray();pending=jobs.ToList();inference=System.Threading.Tasks.Task.Run(()=>Request(new{op="model_views",rgb=rgb}));jobs.Clear();views.Clear();}
    var duplicates=new List<ModelEntry>();
    try{foreach(var entry in todo){token.ThrowIfCancellationRequested();var existing=modelCache.Get(entry.VisualKey);if(existing!=null){ChooseAngle(entry,existing);done++;continue;}if(!scheduled.Add(entry.VisualKey)){duplicates.Add(entry);continue;}
-    int count=fixedView(entry)?1:2;if(views.Count+count>16)Flush();
+    waitForQuiet?.Invoke();int count=fixedView(entry)?1:2;if(views.Count+count>16)Flush();
     try{
      var mesh=DffReader.Read(entry.Path,token,ModelRenderData.IsVehicle(entry.Category),true,false,true,entry.Category=="Skins");
      var data=ModelRenderData.Build(mesh.Variant(),entry.Category,10000,token,entry.PlayerPart,entry.Name);ModelTextureLoader.Load(data,entry,token,224);

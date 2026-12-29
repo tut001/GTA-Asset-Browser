@@ -1,12 +1,27 @@
-# Code signing status
-This project is preparing to apply to the SignPath Foundation. **No endorsement, certificate or signing access has been granted.** Until accepted, builds are unsigned; check the release notes and SHA-256 checksum. Do not disable Windows security tools.
+# Code signing policy and status
 
-## Proposed maintainer policy (pending review)
-- Maintainer: Thor (project owner).
-- Changes are reviewed by the maintainer, who also reviews and approves releases. Confirm the Foundation's role requirements for a single-maintainer project.
-- Use GitHub account MFA, restricted workflow permissions and protected release tags.
-- Release artifacts are built from a reviewed version tag by a GitHub-hosted runner, with automated tests before packaging. The maintainer verifies the candidate before approving signing.
-- No signing keys are stored in the repository. Signing credentials are held by the signing service; an API token is stored as a GitHub Actions secret.
-- Only publish signed releases after checking Authenticode and the expected source version. Publish SHA-256 checksums alongside the ZIP.
+**Pending SignPath Foundation review.** This project is not yet a SignPath
+Foundation beneficiary. No certificate, endorsement or signing access has
+been granted. Until then, release candidates are unsigned.
 
-See docs/SIGNPATH_SETUP.md. Replace this pending policy with the Foundation's required public policy and attribution only after approval.
+## Proposed maintainer policy
+
+- Project owner and maintainer: Thor (GitHub: tut001). The maintainer reviews
+  changes and approves releases. The exact author, reviewer and approver roles
+  will be confirmed with SignPath for this single-maintainer project.
+- Use GitHub account MFA, least-privilege workflow permissions and reviewed
+  versioned source tags.
+- Build on GitHub-hosted Windows runners from reviewed source. Run automated
+  tests; smoke-test the portable ZIP on Windows before publishing it.
+- Signing requests require approval; signing keys remain with the signing
+  service, never in the repository. Any required API token is an Actions secret.
+- Sign the executable from the reviewed build artifact, then verify its
+  Authenticode signature and version metadata before packaging and publishing.
+  Publish the package's SHA-256 checksum and matching source tag.
+- Each new binary requires its own signature.
+- This program reads local assets and does not bundle original GTA files.
+  Optional AI dependencies are downloaded separately; see PRIVACY.md and
+  SmartSearch/THIRD-PARTY.txt.
+
+See docs/SIGNPATH_SETUP.md. After acceptance, update this policy and add the
+Foundation's required attribution according to its onboarding instructions.

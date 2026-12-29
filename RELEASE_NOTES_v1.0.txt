@@ -5,13 +5,13 @@ Portable Windows application
 QUICK START
 1. Extract the entire ZIP into a writable folder (not Program Files).
 2. Run GTA Asset Browser.exe. Windows with .NET Framework 4.8 is required.
-3. Choose Textures or Models and open + Add folder. Choose Add existing
-   folder to index an existing library, Generate from GTA installation,
-   or Generate from IMG archive(s) to create a folder for each selected
-   GTA SA VER2 archive. The original game files are not changed.
-4. When generation completes, choose whether to add the results to both
-   workspaces. Standalone archives lack the full game IDE/IPL metadata,
-   so some models may be uncategorized or missing texture associations.
+3. Choose Textures or Models and open + Add folder. Add an existing
+   folder, GTA installation, or IMG archive to browse without extracting
+   all assets. Generate asset folder is optional. Original GTA files
+   are not changed.
+4. Both workspaces share one folder list. Standalone archives lack full
+   game IDE/IPL metadata, so some models may be uncategorized or missing
+   texture associations.
 5. Search filenames immediately or enable Smart Search to download the
    optional local Normal AI model and its portable runtime. Downloads
    require internet; local inference does not require Ollama or an account.
@@ -42,7 +42,7 @@ FOLDER MANAGEMENT
   a menu for existing folders, game installation imports and standalone IMG
   imports.
 - Remove folders replaces Remove library; selection is still one folder
-  at a time. The automatically generated model library remains included.
+  at a time. Removing a folder unregisters it from both workspaces.
 - The sidebar is headed Folders; search bars gain the space previously
   occupied by the Add folder button. Model category list can scroll at
   smaller window heights.
@@ -123,3 +123,17 @@ RC7 — file-browser-first startup and shared folders
 - Texture AI does not start on launch or merely adding a source. The first semantic texture search starts background analysis if needed; Settings > Analyze textures allows pre-analysis. Existing cached vectors remain usable. Filename search and image browsing do not require AI analysis.
 - Visible thumbnails have priority; hidden texture views stop prefetching. Model semantic metadata is lazy and repeated TXD lookups are memoized.
 - Startup timing is recorded in Data/startup-timing.txt. The legacy JSON is not updated once the new compact catalog is created; keep it only for recovery or rollback.
+
+RC8 — automatic model AI and release preparation
+- Removed Analyze models and Pause AI indexing controls. With Normal AI enabled
+  and installed, Models automatically begins analysis when idle. Browsing
+  remains available; mouse/keyboard activity pauses new indexing work.
+  Switching to Textures cancels model indexing, and returning resumes it.
+- Background model work uses lower process/thread priority where supported.
+  Existing vectors and verified visual keys are checkpointed for reuse.
+- Model and texture index workers avoid competing for the same inference slot.
+- File/product version is now unique to this candidate (1.0.0.8), and packaging
+  checks the product metadata. The SignPath onboarding plan can proceed
+  alongside development. This candidate is unsigned.
+- 424 automated C# checks passed in the Linux test harness; actual Windows
+  responsiveness and real-GTA indexing remain to be verified.

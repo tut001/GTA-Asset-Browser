@@ -13,6 +13,13 @@ class ReleaseTests {
  }
  static byte[] Chunk(uint type,byte[] data){using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){w.Write(type);w.Write((uint)data.Length);w.Write(0u);w.Write(data);return m.ToArray();}}
  public static void Run(Action<bool,string> check){
+  long now=0;var activity=new BackgroundAiActivity(()=>now);
+  now=999;check(!activity.IsQuiet(1000),"initial activity delays background AI");
+  now=1000;check(activity.IsQuiet(1000),"background AI resumes after idle interval");
+  activity.Touch();check(!activity.IsQuiet(350),"new activity interrupts background AI");
+  using(var cancellation=new CancellationTokenSource()){cancellation.Cancel();bool cancelled=false;try{activity.WaitForQuiet(cancellation.Token,350);}catch(OperationCanceledException){cancelled=true;}check(cancelled,"background AI wait observes cancellation");}
+  now=1350;activity.WaitForQuiet(CancellationToken.None,350);check(activity.IsQuiet(350),"background AI resumes after renewed activity");
+
   var unified=new LibraryData{LastRawTestPath="ghost"};unified.Folders.Add("textures");unified.ModelFolders.Add("models");unified.ModelFolders.Add("TEXTURES");
   BrowserDefaults.NormalizeFolders(unified);
   check(unified.Folders.SequenceEqual(new[]{"textures","models"})&&unified.ModelFolders.SequenceEqual(unified.Folders)&&unified.LastRawTestPath==null,"legacy folders unified; implicit ghost path not registered");
