@@ -17,7 +17,7 @@ namespace ThorAssetLibrary {
   }
   internal static string Resolve(ModelEntry model,string material,string preferred=null){
    if(!GtaArchive.SafeName(material))return null;
-   foreach(var dir in Folders(model,preferred))foreach(var ext in new[]{".png",".jpg",".jpeg",".bmp",".webp"}){string path=Path.Combine(dir,material+ext);if(File.Exists(path))return path;}
+   foreach(var dir in Folders(model,preferred))foreach(var ext in new[]{".png",".jpg",".jpeg",".bmp",".webp"}){string path=Path.Combine(dir,material+ext);if(ArchiveIO.Exists(path))return path;}
    return null;
   }
   internal static bool Possible(ModelEntry model,string texture){string folder=Path.GetDirectoryName(texture);return Folders(model).Any(x=>CI.Equals(x,folder));}

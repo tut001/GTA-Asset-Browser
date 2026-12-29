@@ -4,7 +4,7 @@ Portable Windows application
 
 QUICK START
 1. Extract the entire ZIP into a writable folder (not Program Files).
-2. Run AssetLibrary.exe. Windows with .NET Framework 4.8 is required.
+2. Run GTA Asset Browser.exe. Windows with .NET Framework 4.8 is required.
 3. Choose Textures or Models and open + Add folder. Choose Add existing
    folder to index an existing library, Generate from GTA installation,
    or Generate from IMG archive(s) to create a folder for each selected
@@ -81,7 +81,7 @@ Keep a backup of Data and Cache before updating. For a reproducible bug,
 report the app version, Windows version, selected workspace, relevant
 filename or query, and what happened. Do not share private assets.
 
-Build verification: 397 automated C# logic/geometry checks and 4 mocked
+Build verification: 408 automated C# logic/geometry checks and 5 mocked
 Python worker pipeline tests passed. The Windows executable compiled
 successfully with seven icon sizes. Windows UI, clipboard, actual GTA
 assets, GPU installation and startup timing remain unverified in the
@@ -98,3 +98,12 @@ RC4 changes (release candidate)
 - Metadata indexing limited to one paced worker. First-time indexing may take longer, but browsing begins after discovery. Defender is not disabled or excluded.
 - Updated Windows Explorer/taskbar app identity. Old pinned shortcuts may need to be removed and re-pinned.
 - The 139 additional reviewed samples are used for a private candidate only. Existing release AI is unchanged.
+
+RC5 — direct archive browsing and performance
+- Add GTA installation and Add IMG archive(s) no longer bulk-extract files or run a second PNG metadata pass. Original IMG bytes are read-only. Catalog imports show entries processed, total and percentage.
+- Native texture metadata (including approximate alpha flags and native-payload hashes) is read directly from TXD structures. Thumbnails, model preview and AI obtain pixels/files on demand; shared archive readers avoid repeated file-open churn. AI indexing remains a separate background operation.
+- Explicit file exports and clipboard file-drop materialize only requested assets. Separate generated folders are still optional. Existing RC4 caches are not automatically deleted.
+- Ordinary-folder metadata reader no longer has a per-image artificial sleep. Explicit full extraction retains its separate safety controls; heartbeat tolerance increased.
+- Executable renamed to GTA Asset Browser.exe, with original filename/product/file description verified and explicit taskbar relaunch properties set.
+- Invalidate slider and its previous bounds after layout to avoid duplicate painting.
+- Synthetic Linux benchmark: 10,000 DFF entries and 4,097 TXD entries containing 36,873 textures (331 MB archive); catalog, registration and discovery in 1.731 s, zero pending metadata and zero extracted asset files. Not a real Windows/Defender/GTA performance measurement.

@@ -14,11 +14,11 @@ namespace ThorAssetLibrary {
   readonly string path;readonly bool force;bool dirty;
   internal ModelFileHashCache(string path,bool force=false){this.path=path;this.force=force;try{using(var r=new BinaryReader(File.OpenRead(path))){if(r.ReadInt32()!=1)return;int n=r.ReadInt32();if(n<0||n>250000)return;for(int i=0;i<n;i++){string p=r.ReadString();var s=new Stamp{Size=r.ReadInt64(),Ticks=r.ReadInt64(),Hash=r.ReadString()};if(s.Hash.Length==64)saved[p]=s;}}}catch(IOException){}catch(ArgumentException){}catch(UnauthorizedAccessException){}}
   internal string Hash(string file,CancellationToken token){
-   token.ThrowIfCancellationRequested();var info=new FileInfo(file);long size=info.Length,ticks=info.LastWriteTimeUtc.Ticks;
+   token.ThrowIfCancellationRequested();ArchiveIO.Stat(file,out long size,out long ticks);
    if(!force&&saved.TryGetValue(file,out var stamp)&&stamp.Size==size&&stamp.Ticks==ticks)return stamp.Hash;
-   using(var stream=File.OpenRead(file))using(var sha=SHA256.Create()){
+   using(var stream=ArchiveIO.OpenRead(file))using(var sha=SHA256.Create()){
     var result=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
-    info.Refresh();if(info.Length!=size||info.LastWriteTimeUtc.Ticks!=ticks)throw new IOException("Asset changed during indexing.");
+    ArchiveIO.Stat(file,out long currentSize,out long currentTicks);if(currentSize!=size||currentTicks!=ticks)throw new IOException("Asset changed during indexing.");
     saved[file]=new Stamp{Size=size,Ticks=ticks,Hash=result};dirty=true;return result;
    }
   }

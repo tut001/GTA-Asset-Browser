@@ -96,15 +96,15 @@ namespace ThorAssetLibrary {
   static float[] Decode(string s){if(s==null)return null;var b=Convert.FromBase64String(s);if(b.Length!=Dimension*4)throw new IOException("Invalid vector");var f=new float[Dimension];Buffer.BlockCopy(b,0,f,0,b.Length);if(f.Any(x=>float.IsNaN(x)||float.IsInfinity(x)))throw new IOException("Invalid vector");return f;}
   public void Load(){lock(vectorsLock){if(loaded)return;Directory.CreateDirectory(model);if(File.Exists(cache)){using(var f=new FileStream(cache,FileMode.Open,FileAccess.ReadWrite,FileShare.Read))using(var reader=new BinaryReader(f)){long valid=0;while(f.Length-f.Position>=64+Dimension*4){string key=Encoding.ASCII.GetString(reader.ReadBytes(64));var b=reader.ReadBytes(Dimension*4);var v=new float[Dimension];Buffer.BlockCopy(b,0,v,0,b.Length);vectors[key]=v;valid=f.Position;}if(valid!=f.Length)f.SetLength(valid);}}loaded=true;}}
   public int Index(List<Asset> batch,out string device,out double preparationMs,out double inferenceMs){
-   Load();LoadFeatures(false);var todo=batch.Where(a=>a.IsAnalyzed()&&!Has(a.Hash)&&File.Exists(a.Path)).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
+   Load();LoadFeatures(false);var todo=batch.Where(a=>a.IsAnalyzed()&&!Has(a.Hash)&&ArchiveIO.Exists(a.Path)).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
    device="";preparationMs=inferenceMs=0;if(todo.Count==0)return 0;
-   var r=Request(new{op="images",paths=todo.Select(a=>a.Path).ToArray(),want_colors=todo.Select(a=>!pixelColors.ContainsKey(a.Hash)).ToArray()});device=r.device;preparationMs=r.decode_ms;inferenceMs=r.inference_ms;
+   var r=Request(new{op="images",paths=todo.Select(a=>ArchiveIO.WorkerImage(a.Path)).ToArray(),want_colors=todo.Select(a=>!pixelColors.ContainsKey(a.Hash)).ToArray()});device=r.device;preparationMs=r.decode_ms;inferenceMs=r.inference_ms;
    if(r.vectors==null||r.vectors.Length!=todo.Count||r.colors==null||r.colors.Length!=todo.Count)throw new IOException("Invalid image result");
    int count=0;var colorLines=new List<string>();
    lock(vectorsLock){using(var file=new FileStream(cache,FileMode.Append,FileAccess.Write,FileShare.Read))for(int i=0;i<todo.Count;i++){
     var a=todo[i];var encoded=r.vectors[i];
     if(a.Hash.Length!=64)continue;
-    var info=new FileInfo(a.Path);if(!info.Exists||info.Length!=a.Bytes||info.LastWriteTimeUtc.Ticks!=a.Modified)continue;
+    if(!ArchiveIO.Matches(a))continue;
     if(r.colors[i]!=null&&r.colors[i].Length==12&&!pixelColors.ContainsKey(a.Hash)){
      pixelColors[a.Hash]=r.colors[i];colorLines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,colors=r.colors[i]}));
     }
@@ -310,11 +310,11 @@ namespace ThorAssetLibrary {
     for(int i=0;i<pending.Count;i+=batchSize){
      token.ThrowIfCancellationRequested();
      var batch=pending.Skip(i).Take(batchSize).ToList();
-     var r=Request(new{op=ocr?"ocr":"colors",paths=batch.Select(a=>a.Path).ToArray()});
+     var r=Request(new{op=ocr?"ocr":"colors",paths=batch.Select(a=>ArchiveIO.WorkerImage(a.Path)).ToArray()});
      if(ocr?(r.recognized==null||r.recognized.Length!=batch.Count):(r.colors==null||r.colors.Length!=batch.Count))throw new IOException("Invalid texture analysis result");
      var lines=new List<string>();
      for(int j=0;j<batch.Count;j++){
-      var a=batch[j];var f=new FileInfo(a.Path);if(!f.Exists||f.Length!=a.Bytes||f.LastWriteTimeUtc.Ticks!=a.Modified)continue;
+      var a=batch[j];if(!ArchiveIO.Matches(a))continue;
       if(ocr&&r.recognized[j]!=null){recognized[a.Hash]=r.recognized[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,text=r.recognized[j]}));}
       if(!ocr&&r.colors[j]!=null&&r.colors[j].Length==12){pixelColors[a.Hash]=r.colors[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,colors=r.colors[j]}));}
      }

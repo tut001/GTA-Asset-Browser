@@ -40,6 +40,29 @@ static class GtaTests {
   using var n=new MemoryStream();using var nw=new BinaryWriter(n);nw.Write(9u);nw.Write(0u);var name=new byte[32];Encoding.ASCII.GetBytes("red").CopyTo(name,0);nw.Write(name);nw.Write(new byte[32]);nw.Write(0u);nw.Write(0x31545844u);nw.Write((ushort)4);nw.Write((ushort)4);nw.Write((byte)16);nw.Write((byte)1);nw.Write((byte)4);nw.Write((byte)8);nw.Write(8u);nw.Write(block);
   var native=Chunk(0x15,Chunk(1,n.ToArray()));var txd=Chunk(0x16,native);var textures=GtaTxd.Decode(txd,_=>{},CancellationToken.None).ToArray();
   check(textures.Length==1&&textures[0].Name=="red"&&textures[0].Width==4&&textures[0].Bgra.SequenceEqual(red),"TXD native chunk extraction");
+  string mountedTemp=Path.Combine(Path.GetTempPath(),"direct-img-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(mountedTemp);
+  try{
+   string img=Path.Combine(mountedTemp,"assets.img"),catalog=Path.Combine(mountedTemp,"catalog");
+   using(var stream=new FileStream(img,FileMode.CreateNew,FileAccess.Write))using(var writer=new BinaryWriter(stream)){
+    stream.SetLength(6144);writer.Write(Encoding.ASCII.GetBytes("VER2"));writer.Write(2u);Entry(writer,"red.txd",1);Entry(writer,"red.dff",2);
+    stream.Position=2048;writer.Write(txd);stream.Position=4096;WriteChunk(writer,0x10,new byte[]{1,2,3,4});
+   }
+   var originalBytes=File.ReadAllBytes(img);int progressN=0,progressTotal=0;
+   var result=GtaImport.Generate(img,catalog,CancellationToken.None,(label,count,total)=>{progressN=count;progressTotal=total;},null,true,true,true);
+   check(result.Models==1&&result.Dictionaries==1&&result.Textures==1&&progressN==2&&progressTotal==2,"direct IMG catalog builds real progress and assets");
+   check(Directory.GetFiles(catalog,"*.dff",SearchOption.AllDirectories).Length==0&&Directory.GetFiles(catalog,"*.txd",SearchOption.AllDirectories).Length==0&&Directory.GetFiles(catalog,"*.png",SearchOption.AllDirectories).Length==0,"direct IMG browse writes no asset payloads");
+   check(File.ReadAllBytes(img).SequenceEqual(originalBytes)&&ArchiveIO.Register(catalog),"direct catalog source read-only and registered");
+   var a=ArchiveIO.Textures(catalog).Single();check(a.IsAnalyzed()&&a.Width==4&&a.Height==4&&a.Hash.Length==64&&!File.Exists(a.Path),"texture metadata from native header and compressed bytes");
+   check(ArchiveIO.Texture(a.Path).Bgra.SequenceEqual(red),"lazy native texture decode matches original decoder");
+   var store=new Store(Path.Combine(mountedTemp,"app"));var scan=store.Discover(new System.Collections.Generic.List<string>{catalog},new System.Collections.Generic.List<Asset>(),CancellationToken.None,(count,path)=>{});
+   check(scan.Assets.Count==1&&scan.Assets[0].IsAnalyzed(),"mounted textures skip filesystem metadata pass");
+   var model=ModelCatalog.Scan(new[]{catalog},CancellationToken.None).Single();
+   check(model.Name=="red"&&model.TextureDictionaries.Length==1&&ArchiveIO.Exists(model.TxdPath),"virtual model catalog resolves same-name dictionary");
+   using(var data=ArchiveIO.OpenRead(model.Path))check(data.Length==16,"lazy DFF read trims archive sector padding");
+   var copied=ArchiveIO.Materialize(model.Path);check(File.Exists(copied)&&File.ReadAllBytes(copied).Length==16,"explicit file copy materializes only selected DFF");
+   check(Directory.GetFiles(catalog,"*.png",SearchOption.AllDirectories).Length==0,"model copy does not extract PNGs");
+   File.AppendAllText(img,"changed");bool stale=false;try{ArchiveIO.Texture(a.Path);}catch(IOException){stale=true;}check(stale,"changed archive source rejected until refresh");
+  }finally{ArchiveIO.CloseReaders();Directory.Delete(mountedTemp,true);}
   byte[] Pal4(int paletteSize,bool unpacked){using var stream=new MemoryStream();using var pw=new BinaryWriter(stream);pw.Write(9u);pw.Write(0u);pw.Write(name);pw.Write(new byte[32]);pw.Write(0x4000u);pw.Write(41u);pw.Write((ushort)4);pw.Write((ushort)1);pw.Write((byte)(unpacked?8:4));pw.Write((byte)1);pw.Write((byte)4);pw.Write((byte)0);var pal=new byte[paletteSize];pal[4]=255;pal[7]=255;pal[9]=255;pal[11]=255;pw.Write(pal);var mip=unpacked?new byte[]{1,2,1,2}:new byte[]{0x21,0x21};pw.Write((uint)mip.Length);pw.Write(mip);return Chunk(0x16,Chunk(0x15,Chunk(1,stream.ToArray())));}
   foreach(var variant in new[]{Tuple.Create(128,false),Tuple.Create(64,true)}){var pal=GtaTxd.Decode(Pal4(variant.Item1,variant.Item2),_=>{},CancellationToken.None).Single();check(pal.Bgra.SequenceEqual(new byte[]{0,0,255,255,0,255,0,255,0,0,255,255,0,255,0,255}),"PAL4 native texture decodes palette and indexed pixels ("+variant.Item1+")");}
   int warnings=0;var bad=Chunk(0x15,Chunk(1,new byte[2]));var mixed=Chunk(0x16,bad.Concat(native).ToArray());

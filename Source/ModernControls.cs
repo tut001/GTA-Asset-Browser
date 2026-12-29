@@ -87,7 +87,7 @@ namespace ThorAssetLibrary {
   bool state;
   public bool Checked{get{return state;}set{if(state==value)return;state=value;Invalidate();Changed?.Invoke();}}
   public event Action Changed;
-  public ModernToggle(){SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.Selectable,true);TabStop=true;Cursor=Cursors.Hand;Font=Theme.Normal;}
+  public ModernToggle(){SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.Selectable|ControlStyles.ResizeRedraw|ControlStyles.Opaque,true);TabStop=true;Cursor=Cursors.Hand;Font=Theme.Normal;}
   protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.Clear(Parent==null?Theme.Panel:Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;int y=(Height-19)/2;using(var p=Theme.Round(new Rectangle(2,y,34,19),9))using(var b=new SolidBrush(state?Theme.Accent:Theme.Line))g.FillPath(b,p);using(var b=new SolidBrush(state?Theme.Bg:Theme.Muted))g.FillEllipse(b,state?20:5,y+3,13,13);TextRenderer.DrawText(g,Text,Font,new Rectangle(43,0,Math.Max(1,Width-43),Height),Theme.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);}
   protected override void OnClick(EventArgs e){Focus();Checked=!Checked;base.OnClick(e);}
   protected override bool IsInputKey(Keys k){return k==Keys.Space||base.IsInputKey(k);}
@@ -97,7 +97,10 @@ namespace ThorAssetLibrary {
   int val=152;public int Minimum=96,Maximum=248;
   public int Value{get{return val;}set{int n=Math.Max(Minimum,Math.Min(Maximum,value));if(n==val)return;val=n;Invalidate();Changed?.Invoke();}}
   public event Action Changed;
-  public ModernSlider(){Height=32;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.Selectable,true);TabStop=true;Cursor=Cursors.Hand;}
+  public ModernSlider(){Height=32;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint|ControlStyles.Selectable|ControlStyles.ResizeRedraw|ControlStyles.Opaque,true);TabStop=true;Cursor=Cursors.Hand;}
+  Rectangle lastBounds;
+  protected override void OnLocationChanged(EventArgs e){base.OnLocationChanged(e);if(Parent!=null){Parent.Invalidate(lastBounds,true);Parent.Invalidate(Bounds,true);}lastBounds=Bounds;Invalidate();}
+  protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);if(Parent!=null)Parent.Invalidate(lastBounds,true);lastBounds=Bounds;Invalidate();}
   int End{get{return Math.Max(14,Width-47);}}
   protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.Clear(Parent==null?Theme.Panel:Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;int y=Height/2,x=8+(End-8)*(Value-Minimum)/Math.Max(1,Maximum-Minimum);
    using(var p=new Pen(Theme.Line,4)){p.StartCap=p.EndCap=LineCap.Round;g.DrawLine(p,8,y,End,y);}using(var p=new Pen(Theme.Accent,4)){p.StartCap=p.EndCap=LineCap.Round;g.DrawLine(p,8,y,x,y);}using(var b=new SolidBrush(Theme.Accent))g.FillEllipse(b,x-6,y-6,12,12);

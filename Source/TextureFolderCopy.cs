@@ -26,14 +26,14 @@ namespace ThorAssetLibrary {
      string name=Path.GetFileName(source),target=Path.Combine(dest,name);bool renamed=false;
      // Selecting files already in the destination should not duplicate them.
      if(SamePath(source,target)){report.Skipped++;continue;}
-     if(!File.Exists(source))throw new FileNotFoundException("Missing texture.",source);
+     if(!ArchiveIO.Exists(source))throw new FileNotFoundException("Missing texture.",source);
      if(File.Exists(target)||Directory.Exists(target)){
       if(!keepBoth){report.Skipped++;continue;}
       string stem=Path.GetFileNameWithoutExtension(name),ext=Path.GetExtension(name);
       int n=2;do{target=Path.Combine(dest,stem+"_"+n+ext);n++;}while(File.Exists(target)||Directory.Exists(target));renamed=true;
      }
      // Never overwrite, even if another program creates a file after our check.
-     File.Copy(source,target,false);report.Copied++;if(renamed)report.Renamed++;
+     ArchiveIO.Copy(source,target,false);report.Copied++;if(renamed)report.Renamed++;
     }catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is NotSupportedException){report.Errors.Add(Path.GetFileName(source)+": "+e.Message);}
    }
    return report;

@@ -162,7 +162,7 @@ namespace ThorAssetLibrary {
   }
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);if(barDrag){barDrag=false;Capture=false;Invalidate();return;}if(marqueePending&&e.Button==MouseButtons.Left){if(marqueeActive)UpdateMarquee(e.Location);else if(marqueeMode==MarqueeMode.Replace)Selected.Clear();EndMarquee(true);return;}if(dragReady&&e.Button==MouseButtons.Left&&(ModifierKeys&(Keys.Control|Keys.Shift))==0){int i=Hit(e.Location);if(i>=0){Selected.Clear();Selected.Add(Items[i].Path);anchor=i;Invalidate();SelectionChanged?.Invoke();}}dragReady=false;}
   protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(marqueePending){if(!marqueeActive&&(Math.Abs(e.X-down.X)>3||Math.Abs(e.Y-down.Y)>3)){marqueeActive=true;marqueeTimer.Start();}if(marqueeActive)UpdateMarquee(e.Location);return;}if(barDrag){int travel=Math.Max(1,RailRect.Height-ThumbRect.Height);ScrollTo(scrollOrigin+(int)((long)(e.Y-dragOrigin)*MaxScroll/travel));return;}if(dragReady&&e.Button==MouseButtons.Left&&(Math.Abs(e.X-down.X)>SystemInformation.DragSize.Width||Math.Abs(e.Y-down.Y)>SystemInformation.DragSize.Height)){
-   dragReady=false;var paths=Selected.Where(File.Exists).ToArray();if(paths.Length>0){var data=new DataObject(DataFormats.FileDrop,paths);DoDragDrop(data,DragDropEffects.Copy);}
+   dragReady=false;var paths=ArchiveIO.MaterializeMany(Selected);if(paths.Length>0){var data=new DataObject(DataFormats.FileDrop,paths);DoDragDrop(data,DragDropEffects.Copy);}
   }}
   Point ContentPoint(Point p)=>new Point(Math.Max(0,Math.Min(Width-Rail-1,p.X)),Math.Max(0,Math.Min(Height-1,p.Y))+scrollY);
   void UpdateMarquee(Point p){

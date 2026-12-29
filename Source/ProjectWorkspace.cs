@@ -61,7 +61,7 @@ namespace ThorAssetLibrary {
    var split=new SplitContainer{Dock=DockStyle.Fill,BackColor=Theme.Line,SplitterWidth=7,Size=new Size(650,300),Panel1MinSize=180,Panel2MinSize=185};split.Panel1.Controls.Add(middle);split.Panel2.Controls.Add(right);bool initialized=false;split.SizeChanged+=(o,e)=>{if(!initialized&&split.Width>split.Panel1MinSize+split.Panel2MinSize+split.SplitterWidth){split.SplitterDistance=Math.Max(split.Panel1MinSize,Math.Min(split.Width-split.Panel2MinSize-split.SplitterWidth,(int)(split.Width*.64)));initialized=true;}};layout.Controls.Add(split,1,0);Controls.Add(layout);
    projects.SelectedIndexChanged+=(o,e)=>{if(changing)return;preferredProject=Current?.Id;search.Clear();type.SelectedIndex=0;RefreshCards(false);};
    search.TextChanged+=(o,e)=>{if(!changing)RefreshCards(false);};type.SelectedIndexChanged+=(o,e)=>{if(!changing)RefreshCards(false);};
-   grid.Changed+=SelectionChanged;grid.CopyRequested+=Copy;grid.ItemActivated+=p=>Browse();grid.ItemDragRequested+=p=>{var paths=Selected().Where(x=>File.Exists(x.Path)).Select(x=>x.Path).ToArray();if(paths.Length>0)grid.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),DragDropEffects.Copy);};
+   grid.Changed+=SelectionChanged;grid.CopyRequested+=Copy;grid.ItemActivated+=p=>Browse();grid.ItemDragRequested+=p=>{var paths=ArchiveIO.MaterializeMany(Selected().Select(x=>x.Path));if(paths.Length>0)grid.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),DragDropEffects.Copy);};
    var menu=new ContextMenuStrip();menu.Items.Add("Open in library",null,(o,e)=>Browse());menu.Items.Add("Copy selected files",null,(o,e)=>Copy());menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Remove from project",null,(o,e)=>Remove());grid.ItemMenuRequested+=point=>menu.Show(grid,point);Disposed+=(o,e)=>menu.Dispose();
    SelectionChanged();
   }
@@ -122,8 +122,8 @@ namespace ThorAssetLibrary {
   }
   void Remove(){var c=Current;if(c==null)return;var rows=Selected();foreach(var g in rows.GroupBy(x=>x.IsModel))AssetCollections.Remove(c,g.Key,g.Select(x=>x.Path));save();RefreshProjects(c.Id);}
   void Browse(){var card=SelectedCard();if(card!=null)BrowseRequested?.Invoke(card);}
-  void Copy(){var paths=Selected().Where(x=>File.Exists(x.Path)).Select(x=>x.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();if(paths.Length==0)return;try{var files=new StringCollection();files.AddRange(paths);Clipboard.SetFileDropList(files);count.Text=paths.Length+" files copied to clipboard.";}catch(Exception ex){MessageBox.Show(FindForm(),ex.Message,"Copy");}}
-  void OpenLocation(){var card=SelectedCard();if(card!=null&&File.Exists(card.Path))try{Process.Start("explorer.exe","/select,\""+card.Path+"\"");}catch(Exception ex){MessageBox.Show(FindForm(),ex.Message);}}
+  void Copy(){var paths=ArchiveIO.MaterializeMany(Selected().Select(x=>x.Path).Distinct(StringComparer.OrdinalIgnoreCase));if(paths.Length==0)return;try{var files=new StringCollection();files.AddRange(paths);Clipboard.SetFileDropList(files);count.Text=paths.Length+" files copied to clipboard.";}catch(Exception ex){MessageBox.Show(FindForm(),ex.Message,"Copy");}}
+  void OpenLocation(){var card=SelectedCard();if(card!=null&&ArchiveIO.Exists(card.Path))try{Process.Start("explorer.exe","/select,\""+ArchiveIO.SourcePath(card.Path)+"\"");}catch(Exception ex){MessageBox.Show(FindForm(),ex.Message);}}
   protected override void Dispose(bool disposing){if(disposing){packageWork?.Cancel();Deactivate();}base.Dispose(disposing);}
  }
 }

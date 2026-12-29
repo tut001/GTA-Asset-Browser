@@ -6,7 +6,7 @@ static class TrainingExporter {
  [STAThread] static void Main(){
   Application.EnableVisualStyles();
   try{
-   string app=Pick("Select the GTA Asset Browser folder containing AssetLibrary.exe"); if(app==null)return;
+   string app=Pick("Select the GTA Asset Browser folder containing GTA Asset Browser.exe"); if(app==null)return;
    string python=Path.Combine(app,"Data","SmartSearch","Runtime-v1","python.exe");
    if(!File.Exists(python))throw new Exception("The portable Normal AI runtime was not found. Use your existing installation with Normal AI indexed.");
    string folder=Pick("Select only your generated GTA texture library folder"); if(folder==null)return;

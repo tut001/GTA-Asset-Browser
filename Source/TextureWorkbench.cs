@@ -12,7 +12,7 @@ namespace ThorAssetLibrary {
  internal sealed class TextureExportReport { internal int Copied; internal readonly List<string> Errors=new List<string>(); }
  internal static class TextureWorkbench {
   internal static Bitmap Read(string path,int max,TextureChannel channel,bool nearest,CancellationToken token){
-   using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+   using(var stream=ArchiveIO.OpenRead(path))
    using(var image=Image.FromStream(stream,false,true)){
     if((long)image.Width*image.Height>64000000)throw new IOException("Image exceeds 64 megapixels.");
     token.ThrowIfCancellationRequested();var size=WorkbenchRules.Dimensions(image.Width,image.Height,max);

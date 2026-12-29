@@ -7,4 +7,4 @@
 6. Build a reviewed tag, have SignPath sign the EXE, verify the signature, package the signed file and manually publish the resulting ZIP/checksum. Each release needs a new signature. Do not recompile or modify the executable after signing.
 
 Official integration: https://docs.signpath.io/trusted-build-systems/github
-The example workflow is inactive and its configuration values are placeholders until approval. Pin third-party Actions to reviewed commit hashes before enabling signing. Use an artifact configuration that signs only AssetLibrary.exe in the uploaded artifact; apply product name/version constraints in SignPath and validate the metadata in the built executable.
+The example workflow is inactive and its configuration values are placeholders until approval. Pin third-party Actions to reviewed commit hashes before enabling signing. Use an artifact configuration that signs only GTA Asset Browser.exe in the uploaded artifact; apply product name/version constraints in SignPath and validate the metadata in the built executable.

@@ -10,7 +10,7 @@ namespace ThorAssetLibrary {
  internal static class ModelThumbDiskCache {
   static readonly string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","Model thumbnails v33");
   static int pruned;
-  static string FileStamp(string p){try{var f=new FileInfo(p);return p+"|"+f.Length+"|"+f.LastWriteTimeUtc.Ticks;}catch{return p+"|missing";}}
+  static string FileStamp(string p){try{ArchiveIO.Stat(p,out var size,out var ticks);return p+"|"+size+"|"+ticks;}catch{return p+"|missing";}}
   internal static string PathFor(ModelEntry entry,string key){
    // Standalone loose PNG folders may change independently from the DFF.
    // Avoid persisting these until their material-specific source is tracked.

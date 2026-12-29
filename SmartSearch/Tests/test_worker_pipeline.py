@@ -48,6 +48,19 @@ class PipelineTests(unittest.TestCase):
             _,cached=self.worker.prepare_image((path,False))
             self.assertIsNone(cached)
 
+    def test_archive_pixels_match_png(self):
+        path=self.images[0]
+        with Image.open(path) as im:
+            w,h=im.size
+            native={"width":w,"height":h,"bgra":base64.b64encode(im.tobytes("raw","BGRA")).decode("ascii")}
+        expected=self.worker.prepare_image((path,True))
+        actual=self.worker.prepare_image((native,True))
+        np.testing.assert_array_equal(actual[0],expected[0])
+        self.assertEqual(actual[1],expected[1])
+        self.assertEqual(self.worker.features.colors(native),self.worker.features.colors(path))
+        with self.assertRaises(ValueError):
+            self.worker.features.open_image({"width":1,"height":1,"bgra":"YQ=="})
+
     def test_clip_normalization(self):
         self.worker.clip=True
         self.worker.pre["image_mean"]=[.48145466,.4578275,.40821073]

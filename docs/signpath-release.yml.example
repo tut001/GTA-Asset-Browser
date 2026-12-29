@@ -17,13 +17,13 @@ jobs:
       - run: ./build/Build-Release.ps1
       - name: Check release tag
         run: |
-          $v = (Get-Item 'staging/GTA Asset Browser/AssetLibrary.exe').VersionInfo.ProductVersion
+          $v = (Get-Item 'staging/GTA Asset Browser/GTA Asset Browser.exe').VersionInfo.ProductVersion
           if ("refs/tags/v$v" -ne $env:GITHUB_REF) { throw 'Tag/version mismatch' }
       - uses: actions/upload-artifact@v4
         id: unsigned
         with:
           name: unsigned-exe
-          path: staging/GTA Asset Browser/AssetLibrary.exe
+          path: staging/GTA Asset Browser/GTA Asset Browser.exe
           if-no-files-found: error
       - uses: signpath/github-action-submit-signing-request@v3
         with:
@@ -37,10 +37,10 @@ jobs:
           github-token: ${{ github.token }}
       - name: Verify and package signed release
         run: |
-          $signed = 'signed/AssetLibrary.exe'
+          $signed = 'signed/GTA Asset Browser.exe'
           if (!(Test-Path $signed)) { throw 'Signed EXE not returned' }
           if ((Get-AuthenticodeSignature $signed).Status -ne 'Valid') { throw 'Invalid signature' }
-          Copy-Item $signed 'staging/GTA Asset Browser/AssetLibrary.exe' -Force
+          Copy-Item $signed 'staging/GTA Asset Browser/GTA Asset Browser.exe' -Force
           ./build/Package-Release.ps1 -RequireSignature
       - uses: actions/upload-artifact@v4
         with:

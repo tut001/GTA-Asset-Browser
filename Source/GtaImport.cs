@@ -31,14 +31,14 @@ namespace ThorAssetLibrary {
   static string Field(string s)=>s.Replace('\t',' ').Replace('\r',' ').Replace('\n',' ');
   sealed class Archive {public string File;public List<ImgEntry> Entries;}
   static void WriteRaw(string file,byte[] buffer,int length){using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,64*1024)){f.Write(buffer,0,length);}}
-  public static GtaImportResult Generate(string root,string dest,CancellationToken token,Action<string,int,int> progress,Action<CancellationToken> pressure=null,bool full=false,bool external=false){
+  public static GtaImportResult Generate(string root,string dest,CancellationToken token,Action<string,int,int> progress,Action<CancellationToken> pressure=null,bool full=false,bool external=false,bool mount=false){
    root=Path.GetFullPath(root);dest=Path.GetFullPath(dest);string externalImg=external?root:null;
    if(external){if(!File.Exists(externalImg)||!Path.GetExtension(externalImg).Equals(".img",StringComparison.OrdinalIgnoreCase))throw new IOException("Select a GTA SA IMG archive.");root=Path.GetDirectoryName(externalImg);}
    else if(!ValidRoot(root))throw new IOException("The selected directory does not contain models\\gta3.img.");
    if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("Output folder must be new.");
    if(!external&&(dest.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||string.Equals(dest,root,StringComparison.OrdinalIgnoreCase)))throw new IOException("Output must be outside the game folder.");
-   Directory.CreateDirectory(dest);var report=new GtaImportResult();var budget=new ExtractionBudget(token,false,full);var wall=Stopwatch.StartNew();long meta=0,read=0,rawTime=0,pace=0,pressureTime=0;var uiClock=Stopwatch.StartNew();
-   Func<long,bool> reserve=bytes=>{var timer=Stopwatch.StartNew();try{pressure?.Invoke(token);}finally{pressureTime+=timer.ElapsedMilliseconds;}timer.Restart();bool allowed=budget.Reserve(bytes);pace+=timer.ElapsedMilliseconds;if(!allowed)return false;if(uiClock.ElapsedMilliseconds>=250||budget.Exhausted){uiClock.Restart();progress("Stage 1 · IMG files · "+budget.Count.ToString("N0")+(full?"":" / "+budget.Limit),budget.Count,full?0:budget.Limit);}return true;};
+   Directory.CreateDirectory(dest);var catalog=mount?new ArchiveIO.Builder(dest):null;var report=new GtaImportResult();var budget=new ExtractionBudget(token,false,full);var wall=Stopwatch.StartNew();int total=0;long meta=0,read=0,rawTime=0,pace=0,pressureTime=0;var uiClock=Stopwatch.StartNew();
+   Func<long,bool> reserve=bytes=>{var timer=Stopwatch.StartNew();try{pressure?.Invoke(token);}finally{pressureTime+=timer.ElapsedMilliseconds;}timer.Restart();bool allowed=budget.Reserve(bytes);pace+=timer.ElapsedMilliseconds;if(!allowed)return false;if(!full&&(uiClock.ElapsedMilliseconds>=250||budget.Exhausted)){uiClock.Restart();progress("Stage 1 · IMG files · "+budget.Count.ToString("N0")+(full?"":" / "+budget.Limit),budget.Count,budget.Limit);}return true;};
    try{
    using(var warnings=new StreamWriter(Path.Combine(dest,"Import warnings.txt"),false,Encoding.UTF8))
    using(var manifest=new StreamWriter(Path.Combine(dest,"Asset associations.tsv"),false,Encoding.UTF8)){
@@ -67,36 +67,40 @@ namespace ThorAssetLibrary {
     if(archives.Count==0||external&&archives.All(a=>a.Entries.Count==0))throw new IOException("No supported DFF/TXD entries were found in a GTA SA VER2 IMG archive.");
     var txdCategories=new Dictionary<string,HashSet<string>>(CI);
     foreach(var m in modelInfo.Values){HashSet<string> set;if(!txdCategories.TryGetValue(m.Texture,out set))txdCategories[m.Texture]=set=new HashSet<string>(CI);set.Add(m.Category);}
-    meta=wall.ElapsedMilliseconds;int total=full?0:budget.Limit;var clock=System.Diagnostics.Stopwatch.StartNew();byte[] buffer=null;
+    meta=wall.ElapsedMilliseconds;total=full?archives.Sum(a=>a.Entries.Count):budget.Limit;int processed=0;var clock=System.Diagnostics.Stopwatch.StartNew();byte[] buffer=null;
     foreach(var archive in archives){
      string archiveName=Path.GetFileName(archive.File);bool interior=archiveName.Equals("gta_int.img",StringComparison.OrdinalIgnoreCase),player=archiveName.Equals("player.img",StringComparison.OrdinalIgnoreCase);
      // Select a small mix, from early disk offsets, rather than dumping a whole archive.
      var sample=full?archive.Entries.OrderBy(x=>x.Offset).ToArray():archive.Entries.Where(x=>x.Name.EndsWith(".txd",StringComparison.OrdinalIgnoreCase)).OrderBy(x=>x.Offset).Take(ExtractionBudget.RawFiles/2).Concat(archive.Entries.Where(x=>x.Name.EndsWith(".dff",StringComparison.OrdinalIgnoreCase)).OrderBy(x=>x.Offset).Take(ExtractionBudget.RawFiles/2)).OrderBy(x=>x.Offset).ToArray();
-     progress("Stage 1 · "+archiveName+" · "+budget.Count.ToString("N0")+" files",budget.Count,total);
+     progress((mount?"Reading IMG catalog · ":"Extracting IMG · ")+archiveName,processed,total);
+     var sourceInfo=new FileInfo(archive.File);long sourceLength=sourceInfo.Length,sourceTicks=sourceInfo.LastWriteTimeUtc.Ticks;
      using(var f=new FileStream(archive.File,FileMode.Open,FileAccess.Read,FileShare.Read,64*1024))foreach(var e in sample){
+      processed++;
       token.ThrowIfCancellationRequested();if(budget.Exhausted){report.TrialLimit=true;return report;}try{
-       string name=Path.GetFileNameWithoutExtension(e.Name);if(e.Size>(full?128L:8L)*1024*1024){warn(e.Name+": skipped entry above size limit");continue;}var stage=Stopwatch.StartNew();int dataLength=GtaArchive.ReadEntryInto(f,e,token,ref buffer);read+=stage.ElapsedMilliseconds;GtaArchive.ModelInfo info;
+       string name=Path.GetFileNameWithoutExtension(e.Name);if(e.Size>(full?128L:8L)*1024*1024){warn(e.Name+": skipped entry above size limit");continue;}var stage=Stopwatch.StartNew();int dataLength=mount&&e.Name.EndsWith(".dff",StringComparison.OrdinalIgnoreCase)?0:GtaArchive.ReadEntryInto(f,e,token,ref buffer);read+=stage.ElapsedMilliseconds;GtaArchive.ModelInfo info;
        string fallback=interior?"Interior models":player?"Skins":"Uncategorized";
        if(e.Name.EndsWith(".dff",StringComparison.OrdinalIgnoreCase)){
         modelInfo.TryGetValue(name,out info);string cat=info==null?fallback:info.Category;if(interior&&cat=="World models")cat="Interior models";
-        if(!reserve(dataLength)){report.TrialLimit=true;return report;}string file=Unique(Path.Combine(OutPath(dest,cat,"Models"),GtaArchive.SafePart(e.Name)));stage.Restart();WriteRaw(file,buffer,dataLength);rawTime+=stage.ElapsedMilliseconds;report.Models++;
+        if(!mount&&!reserve(dataLength)){report.TrialLimit=true;return report;}string file=mount?catalog.Unique(cat,"Models",GtaArchive.SafePart(e.Name)):Unique(Path.Combine(OutPath(dest,cat,"Models"),GtaArchive.SafePart(e.Name)));stage.Restart();if(mount)catalog.Raw(file,archive.File,e,sourceLength,sourceTicks);else WriteRaw(file,buffer,dataLength);rawTime+=stage.ElapsedMilliseconds;report.Models++;
         manifest.WriteLine(string.Join("\t",new[]{"DFF",Field(archiveName),Field(e.Name),cat,info==null?"":Field(info.Texture),Field(file.Substring(dest.Length+1))}));
        }else{
         HashSet<string> cats;if(!txdCategories.TryGetValue(name,out cats))cats=new HashSet<string>(CI){fallback};else cats=new HashSet<string>(cats,CI);
         if(interior&&cats.Remove("World models"))cats.Add("Interior models");if(player)cats.Add("Skins");
-        foreach(var cat in cats.OrderBy(x=>x,CI)){if(!reserve(dataLength)){report.TrialLimit=true;return report;}string raw=Unique(Path.Combine(OutPath(dest,cat,"Texture dictionaries"),GtaArchive.SafePart(e.Name)));stage.Restart();WriteRaw(raw,buffer,dataLength);rawTime+=stage.ElapsedMilliseconds;report.Dictionaries++;
+        var textures=mount?GtaTxd.Inventory(buffer,dataLength,token):null;
+        foreach(var cat in cats.OrderBy(x=>x,CI)){if(!mount&&!reserve(dataLength)){report.TrialLimit=true;return report;}string raw=mount?catalog.Unique(cat,"Texture dictionaries",GtaArchive.SafePart(e.Name)):Unique(Path.Combine(OutPath(dest,cat,"Texture dictionaries"),GtaArchive.SafePart(e.Name)));stage.Restart();if(mount){catalog.Raw(raw,archive.File,e,sourceLength,sourceTicks);report.Textures+=catalog.Textures(cat,Path.GetFileNameWithoutExtension(raw),archive.File,e,sourceLength,sourceTicks,textures);}else WriteRaw(raw,buffer,dataLength);rawTime+=stage.ElapsedMilliseconds;report.Dictionaries++;
          manifest.WriteLine(string.Join("\t",new[]{"TXD",Field(archiveName),Field(e.Name),cat,Field(name),Field(raw.Substring(dest.Length+1))}));
         }
        }
       }catch(OperationCanceledException){throw;}catch(Exception ex) when(ex is InvalidDataException||ex is IOException||ex is UnauthorizedAccessException||ex is ArgumentException||ex is System.Runtime.InteropServices.ExternalException||ex is IndexOutOfRangeException||ex is OverflowException){warn(archiveName+"/"+e.Name+": "+ex.Message);}
-      if(clock.ElapsedMilliseconds>=750||budget.Exhausted){clock.Restart();progress("Stage 1 · "+archiveName+" · "+budget.Count.ToString("N0")+(full?"":" / "+total)+" files",budget.Count,total);}
+      if(clock.ElapsedMilliseconds>=750||budget.Exhausted){clock.Restart();progress((mount?"Reading IMG catalog · ":"Extracting IMG · ")+archiveName,processed,total);}
      }
     }
    }
+   if(mount){token.ThrowIfCancellationRequested();catalog.Finish();progress("IMG catalog ready",total,total);}
    return report;
    }finally{
     try{File.WriteAllLines(Path.Combine(dest,"Import timings.txt"),new[]{
-     "GTA extraction stage 1: raw files only"+(full?" (full extraction)":" (bounded test)"),
+     mount?"Direct IMG catalog: header inventory only":"GTA extraction stage 1: raw files only"+(full?" (full extraction)":" (bounded test)"),
      "Total wall time (ms): "+wall.ElapsedMilliseconds,
      "Archive directory / game metadata (ms): "+meta,
      "IMG payload reads (ms): "+read,
@@ -108,7 +112,7 @@ namespace ThorAssetLibrary {
      "Asset write attempts: "+budget.Count,
      "Raw bytes reserved: "+budget.EstimatedBytes,
      "Read order: ascending IMG offsets; reusable entry buffer",
-     full?"Full mode: pause "+ExtractionBudget.FullPauseMs+" ms per "+ExtractionBudget.FullRawBatch+" writes":"Max files: "+budget.Limit+" | interval (ms): "+budget.IntervalMs,
+     mount?"Direct catalog: no asset writes or pacing":full?"Full mode: pause "+ExtractionBudget.FullPauseMs+" ms per "+ExtractionBudget.FullRawBatch+" writes":"Max files: "+budget.Limit+" | interval (ms): "+budget.IntervalMs,
      full?"No cumulative file, byte or time cap; safety monitoring active":"Byte budget: "+ExtractionBudget.MaxEstimatedBytes+" | time budget (s): "+ExtractionBudget.TrialSeconds,
      "DFF: "+report.Models+" | TXD: "+report.Dictionaries+" | PNG: "+report.Textures+" | Warnings: "+report.Warnings,
      "Timings include blocking I/O; antivirus background time is not measured separately."

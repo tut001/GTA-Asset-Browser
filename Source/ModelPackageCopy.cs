@@ -18,31 +18,31 @@ namespace ThorAssetLibrary {
    foreach(var entry in entries.GroupBy(x=>x.Path,CI).Select(x=>x.First())){
     token.ThrowIfCancellationRequested();
     try{
-     if(!File.Exists(entry.Path)){report.Missing++;continue;}
+     if(!ArchiveIO.Exists(entry.Path)){report.Missing++;continue;}
      string stem=GtaArchive.SafePart(entry.Name),folder=Path.Combine(destination,stem);int suffix=2;
      while(Directory.Exists(folder)||File.Exists(folder))folder=Path.Combine(destination,stem+"_"+suffix++);
-     Directory.CreateDirectory(folder);File.Copy(entry.Path,Path.Combine(folder,Path.GetFileName(entry.Path)),false);report.Models++;report.Files++;
+     Directory.CreateDirectory(folder);ArchiveIO.Copy(entry.Path,Path.Combine(folder,Path.GetFileName(entry.Path)),false);report.Models++;report.Files++;
      var names=new HashSet<string>(CI);
      try{var model=DffReader.Read(entry.Path,token,ModelRenderData.IsVehicle(entry.Category),true,false,true,entry.Category=="Skins");foreach(var n in model.Textures)names.Add(GtaArchive.SafePart(n));}
      catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
      var seen=new HashSet<string>(CI);
      void CopyFile(string path,string directory){
       token.ThrowIfCancellationRequested();if(!seen.Add(path))return;
-      if(!File.Exists(path)){report.Missing++;return;}
+      if(!ArchiveIO.Exists(path)){report.Missing++;return;}
       Directory.CreateDirectory(directory);string target=Path.Combine(directory,Path.GetFileName(path));
       if(File.Exists(target)||Directory.Exists(target)){report.Conflicts++;return;}
-      File.Copy(path,target,false);report.Files++;if(Path.GetExtension(path).Equals(".txd",StringComparison.OrdinalIgnoreCase))report.Txds++;
+      ArchiveIO.Copy(path,target,false);report.Files++;if(Path.GetExtension(path).Equals(".txd",StringComparison.OrdinalIgnoreCase))report.Txds++;
      }
      if(entry.TextureDictionaries.Length==0){report.Missing++;report.Errors.Add(entry.Name+": No associated TXD found.");}
      foreach(var dict in entry.TextureDictionaries)try{
       if(!ModelRenderData.IsVehicle(entry.Category)||!CI.Equals(Path.GetFileName(dict),"vehicle.txd"))CopyFile(dict,folder);var parent=Directory.GetParent(dict);
       if(parent?.Parent!=null&&CI.Equals(parent.Name,"Texture dictionaries")){
        string pngFolder=Path.Combine(parent.Parent.FullName,"Textures",Path.GetFileNameWithoutExtension(dict));
-       if(Directory.Exists(pngFolder))foreach(string image in Directory.EnumerateFiles(pngFolder).Where(IsImage).Where(image=>!ModelRenderData.IsVehicle(entry.Category)||!CI.Equals(Path.GetFileName(dict),"vehicle.txd")||names.Contains(Path.GetFileNameWithoutExtension(image))))CopyFile(image,Path.Combine(folder,stem+"_Textures"));
+       if(ArchiveIO.HasFolder(pngFolder))foreach(string image in ArchiveIO.FolderFiles(pngFolder).Where(IsImage).Where(image=>!ModelRenderData.IsVehicle(entry.Category)||!CI.Equals(Path.GetFileName(dict),"vehicle.txd")||names.Contains(Path.GetFileNameWithoutExtension(image))))CopyFile(image,Path.Combine(folder,stem+"_Textures"));
       }
      }catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
-     foreach(var source in entry.TextureFolders.Where(Directory.Exists))foreach(var name in names)foreach(var ext in new[]{".png",".jpg",".bmp"}){
-      var path=Path.Combine(source,name+ext);if(File.Exists(path))try{CopyFile(path,Path.Combine(folder,stem+"_Textures"));}catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
+     foreach(var source in entry.TextureFolders.Where(ArchiveIO.HasFolder))foreach(var name in names)foreach(var ext in new[]{".png",".jpg",".bmp"}){
+      var path=Path.Combine(source,name+ext);if(ArchiveIO.Exists(path))try{CopyFile(path,Path.Combine(folder,stem+"_Textures"));}catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
      }
     }catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
    }return report;

@@ -41,7 +41,7 @@ namespace ThorAssetLibrary {
   // Stage 2: complete metadata with a bounded worker pool; no thumbnail writes.
   public void Analyze(List<Asset> pending,CancellationToken token,Action<Asset> completed,Action<string> failed) {
    Parallel.ForEach(pending,new ParallelOptions{CancellationToken=token,MaxDegreeOfParallelism=1},a=>{
-    try{completed(ReadMetadata(a,token));Thread.Sleep(2);}
+    try{completed(ReadMetadata(a,token));}
     catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is System.Runtime.InteropServices.ExternalException||e is OutOfMemoryException){failed(a.Path+": "+e.Message);}
    });
   }
@@ -75,6 +75,7 @@ namespace ThorAssetLibrary {
   }
   // Sidebar preview from the source pixels, independent of the thumbnail cache.
   public Bitmap LoadRawPreview(Asset a){
+   var direct=ArchiveIO.Texture(a.Path);if(direct!=null)return GtaTxd.ToBitmap(direct);
    using(var stream=new FileStream(a.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
    using(var img=Image.FromStream(stream,false,false)){
     if((long)img.Width*img.Height>100000000)return null;
@@ -88,6 +89,7 @@ namespace ThorAssetLibrary {
   public Bitmap LoadOrCreateThumbnail(Asset a){
    string dest=ThumbPath(a);
    if(File.Exists(dest))try{using(var cached=Image.FromFile(dest))return new Bitmap(cached);}catch{try{File.Delete(dest);}catch{}}
+   var direct=ArchiveIO.Texture(a.Path);if(direct!=null){using(var original=GtaTxd.ToBitmap(direct)){if(original.Width<=256&&original.Height<=256)return new Bitmap(original);double ratio=Math.Min(256.0/original.Width,256.0/original.Height);return new Bitmap(original,Math.Max(1,(int)(original.Width*ratio)),Math.Max(1,(int)(original.Height*ratio)));}}
    var fi=new FileInfo(a.Path);if(fi.Length!=a.Bytes||fi.LastWriteTimeUtc.Ticks!=a.Modified)return null;
    using(var stream=new FileStream(a.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
    using(var img=Image.FromStream(stream,false,false)){

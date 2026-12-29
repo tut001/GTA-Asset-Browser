@@ -67,7 +67,7 @@ namespace ThorAssetLibrary {
   }
   // Detect actual RenderWare skin/HAnim plugins instead of a cs filename prefix.
   internal static bool HasCharacterSkin(string path,CancellationToken token){
-   try{using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))using(var r=new BinaryReader(f)){
+   try{using(var f=ArchiveIO.OpenRead(path))using(var r=new BinaryReader(f)){
     foreach(var c in Children(r,0,f.Length).Where(x=>x.Type==16)){token.ThrowIfCancellationRequested();if(ClumpHasSkin(r,c))return true;}
    }}catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is ArgumentException||ex is UnauthorizedAccessException){}return false;
   }
@@ -102,7 +102,7 @@ namespace ThorAssetLibrary {
    }catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is OverflowException){}
   }
   internal static ModelData Read(string path,CancellationToken token,bool hideVehicleVlo=false,bool thumbnail=false,bool showColors=true,bool texturedThumbnail=false,bool skin=false){
-   using(var fs=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,65536)){if(fs.Length>128L*1024*1024)throw Bad("Model exceeds the preview size limit.");if(fs.Length<=8*1024*1024){var bytes=new byte[(int)fs.Length];int offset=0;while(offset<bytes.Length){token.ThrowIfCancellationRequested();int read=fs.Read(bytes,offset,bytes.Length-offset);if(read==0)throw Bad("Truncated model.");offset+=read;}using(var mem=new MemoryStream(bytes,false))using(var r=new BinaryReader(mem))return Read(r,token,hideVehicleVlo,thumbnail,showColors,texturedThumbnail,skin);}using(var r=new BinaryReader(fs))return Read(r,token,hideVehicleVlo,thumbnail,showColors,texturedThumbnail,skin);}
+   using(var fs=ArchiveIO.OpenRead(path)){if(fs.Length>128L*1024*1024)throw Bad("Model exceeds the preview size limit.");if(fs.Length<=8*1024*1024){var bytes=new byte[(int)fs.Length];int offset=0;while(offset<bytes.Length){token.ThrowIfCancellationRequested();int read=fs.Read(bytes,offset,bytes.Length-offset);if(read==0)throw Bad("Truncated model.");offset+=read;}using(var mem=new MemoryStream(bytes,false))using(var r=new BinaryReader(mem))return Read(r,token,hideVehicleVlo,thumbnail,showColors,texturedThumbnail,skin);}using(var r=new BinaryReader(fs))return Read(r,token,hideVehicleVlo,thumbnail,showColors,texturedThumbnail,skin);}
   }
   internal static ModelData Read(BinaryReader r,CancellationToken token,bool hideVehicleVlo=false,bool thumbnail=false,bool showColors=true,bool texturedThumbnail=false,bool skin=false){
    var result=new ModelData();int totalVerts=0,totalFaces=0;

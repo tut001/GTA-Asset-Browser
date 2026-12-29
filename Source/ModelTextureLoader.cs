@@ -12,11 +12,11 @@ namespace ThorAssetLibrary {
   static readonly object gate=new object();
   static readonly Dictionary<string,Dictionary<string,ModelTexture>> rawCache=new Dictionary<string,Dictionary<string,ModelTexture>>();
   static readonly Dictionary<string,ModelTexture> pngCache=new Dictionary<string,ModelTexture>();
-  static string Stamp(string path,int size){var f=new FileInfo(path);return path+"|"+size+"|"+f.Length+"|"+f.LastWriteTimeUtc.Ticks;}
+  static string Stamp(string path,int size){ArchiveIO.Stat(path,out var bytes,out var ticks);return path+"|"+size+"|"+bytes+"|"+ticks;}
   static Dictionary<string,ModelTexture> Raw(string path,int size,CancellationToken token){
    string key=Stamp(path,size);lock(gate)if(rawCache.TryGetValue(key,out var cached))return cached;
-   var result=new Dictionary<string,ModelTexture>(StringComparer.OrdinalIgnoreCase);if(new FileInfo(path).Length>128L*1024*1024)return result;
-   long bytes=0;foreach(var t in GtaTxd.Decode(File.ReadAllBytes(path),_=>{},token,2048)){
+   var result=new Dictionary<string,ModelTexture>(StringComparer.OrdinalIgnoreCase);ArchiveIO.Stat(path,out var bytesSize,out var ticks);if(bytesSize>128L*1024*1024)return result;
+   long bytes=0;foreach(var t in GtaTxd.Decode(ArchiveIO.ReadAllBytes(path),_=>{},token,2048)){
     double scale=Math.Min(1,size/(double)Math.Max(t.Width,t.Height));int w=Math.Max(1,(int)(t.Width*scale)),h=Math.Max(1,(int)(t.Height*scale));var pixels=new int[w*h];
     if(bytes+pixels.Length*4L>(size>=1024?64L:16L)*1024*1024)continue;
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){int at=((y*t.Height/h)*t.Width+x*t.Width/w)*4;pixels[y*w+x]=BitConverter.ToInt32(t.Bgra,at);}
@@ -26,12 +26,13 @@ namespace ThorAssetLibrary {
   }
   static ModelTexture Png(string path,int maxSize){
    string key=Stamp(path,maxSize);lock(gate)if(pngCache.TryGetValue(key,out var cached))return cached;
-   using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))using(var img=Image.FromStream(f,false,false)){
+   var direct=ArchiveIO.Texture(path);if(direct!=null){double ratio=Math.Min(1,(double)maxSize/Math.Max(direct.Width,direct.Height));int dw=Math.Max(1,(int)(direct.Width*ratio)),dh=Math.Max(1,(int)(direct.Height*ratio));var dp=new int[dw*dh];for(int y=0;y<dh;y++)for(int x=0;x<dw;x++)dp[y*dw+x]=BitConverter.ToInt32(direct.Bgra,((y*direct.Height/dh)*direct.Width+x*direct.Width/dw)*4);var directMap=new ModelTexture{Width=dw,Height=dh,Pixels=dp};lock(gate){if(pngCache.Count>=192)pngCache.Clear();pngCache[key]=directMap;}return directMap;}
+   using(var f=ArchiveIO.OpenRead(path))using(var img=Image.FromStream(f,false,false)){
     if((long)img.Width*img.Height>100000000)return null;double scale=Math.Min(1,(double)maxSize/Math.Max(img.Width,img.Height));int w=Math.Max(1,(int)(img.Width*scale)),h=Math.Max(1,(int)(img.Height*scale));
     using(var b=new Bitmap(w,h,PixelFormat.Format32bppArgb)){using(var g=Graphics.FromImage(b)){g.CompositingMode=CompositingMode.SourceCopy;g.InterpolationMode=InterpolationMode.HighQualityBilinear;g.DrawImage(img,new Rectangle(0,0,w,h));}var pixels=new int[w*h];var bits=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);try{for(int y=0;y<h;y++)Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),pixels,y*w,w);}finally{b.UnlockBits(bits);}var result=new ModelTexture{Width=w,Height=h,Pixels=pixels};lock(gate){if(pngCache.Count>=192||pngCache.Values.Sum(x=>(long)x.Pixels.Length*4)>48*1024*1024)pngCache.Clear();pngCache[key]=result;}return result;}
    }
   }
-  static ModelTexture FromFolder(string folder,string name,int size){if(string.IsNullOrEmpty(folder))return null;foreach(var ext in new[]{".png",".jpg",".bmp"}){string path=Path.Combine(folder,name+ext);if(File.Exists(path))try{return Png(path,size);}catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is ExternalException||ex is UnauthorizedAccessException){} }return null;}
+  static ModelTexture FromFolder(string folder,string name,int size){if(string.IsNullOrEmpty(folder))return null;foreach(var ext in new[]{".png",".jpg",".bmp"}){string path=Path.Combine(folder,name+ext);if(ArchiveIO.Exists(path))try{return Png(path,size);}catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is ExternalException||ex is UnauthorizedAccessException){} }return null;}
   internal static int Load(ModelRenderData data,ModelEntry entry,CancellationToken token,int maxSize=512,string preferredTxd=null){
    var names=data.TextureNames??new string[0];data.TextureMaps=new ModelTexture[names.Length];if(names.Length==0&&!entry.PlayerPart)return 0;
    var folders=entry.TextureFolders.Length>0?entry.TextureFolders:(entry.TextureFolder!=null?new[]{entry.TextureFolder}:new[]{Path.GetDirectoryName(entry.Path)});

@@ -8,6 +8,6 @@ $stage = 'staging/GTA Asset Browser'
 if (Test-Path staging) { Remove-Item staging -Recurse -Force }
 New-Item $stage -ItemType Directory -Force | Out-Null
 New-Item "$stage/SmartSearch" -ItemType Directory -Force | Out-Null
-Copy-Item 'Source/bin/Release/net48/AssetLibrary.exe' $stage
+Copy-Item 'Source/bin/Release/net48/GTA Asset Browser.exe' $stage
 Get-ChildItem SmartSearch -File | Copy-Item -Destination "$stage/SmartSearch"
 Copy-Item LICENSE,README.md,PRIVACY.md,SIGNING.md,RELEASE_NOTES_v1.0.txt $stage

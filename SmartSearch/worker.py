@@ -68,7 +68,7 @@ def image_from_open(im):
 def prepare_image(item):
     path,want_color=item
     try:
-        with Image.open(path) as im:
+        with features.open_image(path) as im:
             pixels=image_from_open(im)
             try: color=features.colors_from_image(im) if want_color else None
             except Exception: color=None

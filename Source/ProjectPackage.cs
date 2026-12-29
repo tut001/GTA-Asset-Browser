@@ -25,7 +25,7 @@ namespace ThorAssetLibrary {
     for(int i=0;i<rows.Length;i++){
      token.ThrowIfCancellationRequested();var member=rows[i];
      try{
-      if(!File.Exists(member.Path)){report.Missing++;Record(member,"","Missing source");continue;}
+      if(!ArchiveIO.Exists(member.Path)){report.Missing++;Record(member,"","Missing source");continue;}
       if(member.IsModel){
        Directory.CreateDirectory(modelDir);
        if(byPath.TryGetValue(member.Path,out var model)){
@@ -39,11 +39,11 @@ namespace ThorAssetLibrary {
        }else{
         // If a former library isn't indexed, still export the DFF, but explicitly mark dependencies unknown.
         var folder=WorkbenchRules.AvailablePath(modelDir,GtaArchive.SafePart(Path.GetFileNameWithoutExtension(member.Path)));Directory.CreateDirectory(folder);
-        File.Copy(member.Path,Path.Combine(folder,Path.GetFileName(member.Path)),false);report.Models++;report.Missing++;
+        ArchiveIO.Copy(member.Path,Path.Combine(folder,Path.GetFileName(member.Path)),false);report.Models++;report.Missing++;
         Record(member,"Models/"+Path.GetFileName(folder),"DFF only; not indexed");
        }
       }else{
-       Directory.CreateDirectory(texDir);string target=WorkbenchRules.AvailablePath(texDir,Path.GetFileName(member.Path));File.Copy(member.Path,target,false);report.Textures++;Record(member,"Textures/"+Path.GetFileName(target),"Copied");
+       Directory.CreateDirectory(texDir);string target=WorkbenchRules.AvailablePath(texDir,Path.GetFileName(member.Path));ArchiveIO.Copy(member.Path,target,false);report.Textures++;Record(member,"Textures/"+Path.GetFileName(target),"Copied");
       }
      }catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException||ex is NotSupportedException){report.Errors.Add(Path.GetFileName(member.Path)+": "+ex.Message);Record(member,"","Failed");}
      finally{progress?.Invoke(i+1,rows.Length);}

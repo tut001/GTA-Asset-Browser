@@ -24,7 +24,8 @@ namespace ThorAssetLibrary {
   [System.Runtime.InteropServices.DllImport("shell32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
   [STAThread] static void Main(string[] args){
    if(args.Length>0&&(args[0]=="--gta-extraction-test"||args[0]=="--gta-extraction")){Environment.ExitCode=GtaExtractionWorker.RunChild(args);return;}
-   try{SetCurrentProcessExplicitAppUserModelID("Thor.GTAAssetBrowser");}catch(EntryPointNotFoundException){}
+   ArchiveIO.PngEncoder=GtaTxd.PngBytes;
+   try{SetCurrentProcessExplicitAppUserModelID(TaskbarIdentity.Id);}catch(EntryPointNotFoundException){}
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    string root=AppDomain.CurrentDomain.BaseDirectory;
    try {

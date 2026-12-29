@@ -24,7 +24,7 @@ namespace ThorAssetLibrary {
    }return rows;
   }
   internal static List<CollisionRecord> Embedded(string path,CancellationToken token){
-   using(var s=File.OpenRead(path))using(var r=new BinaryReader(s,Encoding.ASCII,true)){
+   using(var s=ArchiveIO.OpenRead(path))using(var r=new BinaryReader(s,Encoding.ASCII,true)){
     var result=new List<CollisionRecord>();
     void Walk(long start,long end,int depth){if(depth>4)return;for(long at=start;at+12<=end;){
      token.ThrowIfCancellationRequested();s.Position=at;uint id=r.ReadUInt32();long count=r.ReadUInt32();r.ReadUInt32();long from=at+12,to=from+count;if(to>end)break;
@@ -56,7 +56,7 @@ namespace ThorAssetLibrary {
    return matches.OrderBy(x=>CI.Equals(Path.GetFileNameWithoutExtension(x.Path),name)?0:1).ThenBy(x=>x.Path,CI).ToList();
   }
   internal static void Copy(CollisionRecord record,string destination,CancellationToken token){
-   using(var source=File.OpenRead(record.Path)){
+   using(var source=ArchiveIO.OpenRead(record.Path)){
     // Revalidate the exact record before exporting; never copy neighbouring entries.
     var current=Read(source,record.Path,record.Offset,record.Length,record.Container,token).FirstOrDefault();
     if(current==null||current.Length!=record.Length||!CI.Equals(current.Name,record.Name))throw new IOException("Collision source changed.");

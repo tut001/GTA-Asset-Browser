@@ -37,7 +37,7 @@ namespace ThorAssetLibrary {
    if(!Directory.Exists(parent))return null;
    string expected=Canonical(source)+"\n"+stamp+"\n"+(external?"IMG":"GTA");
    foreach(var dir in Directory.EnumerateDirectories(parent)){
-    try{if(File.Exists(Path.Combine(dir,Marker))&&GtaPngTest.ValidSource(dir)&&File.ReadAllText(Path.Combine(dir,Marker))==expected)return dir;}
+    try{if(File.Exists(Path.Combine(dir,Marker))&&(ArchiveIO.IsCatalog(dir)||GtaPngTest.ValidSource(dir))&&File.ReadAllText(Path.Combine(dir,Marker))==expected)return dir;}
     catch(IOException){}catch(UnauthorizedAccessException){}
    }
    return null;

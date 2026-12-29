@@ -49,6 +49,13 @@ namespace ThorAssetLibrary {
    using(var cacheHasher=SHA256.Create())foreach(string root in folders) {
     token.ThrowIfCancellationRequested();
     if(!Directory.Exists(root)){Warn(report,"Unavailable folder: "+root);report.Assets.AddRange(previous.Where(a=>Within(a.Path,root)&&seen.Add(a.Path)));continue;}
+    if(ArchiveIO.IsMounted(root)){
+     foreach(var asset in ArchiveIO.Textures(root)){token.ThrowIfCancellationRequested();if(!seen.Add(asset.Path))continue;
+      if(old.TryGetValue(asset.Path,out var saved)&&saved.Hash==asset.Hash){asset.SeamlessAxesV2=saved.SeamlessAxesV2;report.Reused++;}
+      asset.LodSource=lod.ForPath(asset.Path);report.Assets.Add(asset);
+      if(onBatch!=null){chunk.Add(asset);if(chunk.Count>=512||flushClock.ElapsedMilliseconds>=200)flush();}
+     }continue;
+    }
     foreach(var fi in Walk(root,report,token)) {
      string path=fi.FullName;if(!seen.Add(path))continue;
      try {

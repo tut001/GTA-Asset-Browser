@@ -35,18 +35,18 @@ namespace ThorAssetLibrary {
       else if(row[0]=="DFF")manifest[path]=new ModelEntry{Path=path,Category=row[3],Dictionary=row[4],PlayerPart=CI.Equals(row[1],"player.img")};
      }
     }catch(IOException){}catch(UnauthorizedAccessException){}
-    var pending=new Stack<string>();pending.Push(root);
+    bool mounted=ArchiveIO.IsMounted(root);var pending=new Stack<string>();pending.Push(root);
     while(pending.Count>0){token.ThrowIfCancellationRequested();string dir=pending.Pop();
      try{
-      foreach(var p in Directory.EnumerateFiles(dir,"*.dff")){token.ThrowIfCancellationRequested();if(!Path.GetExtension(p).Equals(".dff",StringComparison.OrdinalIgnoreCase))continue;
+      foreach(var p in (mounted?ArchiveIO.Models(root):Directory.EnumerateFiles(dir,"*.dff"))){token.ThrowIfCancellationRequested();if(!Path.GetExtension(p).Equals(".dff",StringComparison.OrdinalIgnoreCase))continue;
        if(!manifest.TryGetValue(p,out var entry)){var parent=Directory.GetParent(p);string cat=parent?.Name??"Models";if(cat.Equals("Models",StringComparison.OrdinalIgnoreCase))cat=parent.Parent?.Name??"Models";entry=new ModelEntry{Path=p,Category=cat,Dictionary=""};}
        if(!entry.PlayerPart&&string.IsNullOrEmpty(entry.Dictionary)&&ideTextures.TryGetValue(entry.Name,out var ideTexture))entry.Dictionary=ideTexture;
        var dictionaries=new List<string>();var folders=new List<string>();var local=Path.GetDirectoryName(p);
-       void AddTxd(string path){if(path==null||!File.Exists(path)||dictionaries.Contains(path,CI))return;dictionaries.Add(path);var parent=Directory.GetParent(path);if(parent?.Parent!=null&&CI.Equals(parent.Name,"Texture dictionaries")){string folder=Path.Combine(parent.Parent.FullName,"Textures",Path.GetFileNameWithoutExtension(path));if(Directory.Exists(folder)&&!folders.Contains(folder,CI))folders.Add(folder);}}
+       void AddTxd(string path){if(path==null||!ArchiveIO.Exists(path)||dictionaries.Contains(path,CI))return;dictionaries.Add(path);var parent=Directory.GetParent(path);if(parent?.Parent!=null&&CI.Equals(parent.Name,"Texture dictionaries")){string folder=Path.Combine(parent.Parent.FullName,"Textures",Path.GetFileNameWithoutExtension(path));if(ArchiveIO.HasFolder(folder)&&!folders.Contains(folder,CI))folders.Add(folder);}}
        void AddName(string name){if(string.IsNullOrEmpty(name)||!GtaArchive.SafeName(name))return;
-        if(entry.PlayerPart){if(playerPaths.TryGetValue(name,out var playerPath)&&File.Exists(playerPath)){AddTxd(playerPath);return;}AddTxd(archiveTxds.Resolve(name,true));return;}
-        if(txds.TryGetValue(name,out var options)){string expected=Path.Combine(root,entry.Category.Replace('/',Path.DirectorySeparatorChar),"Texture dictionaries");var best=options.FirstOrDefault(x=>CI.Equals(Path.GetDirectoryName(x),expected)&&File.Exists(x))??options.FirstOrDefault(File.Exists);if(best!=null){AddTxd(best);return;}}
-        foreach(var folder in new[]{local,Path.Combine(local,"Texture dictionaries"),Path.Combine(Path.GetDirectoryName(local)??local,"Texture dictionaries")}){string candidate=Path.Combine(folder,name+".txd");if(File.Exists(candidate)){AddTxd(candidate);return;}}
+        if(entry.PlayerPart){if(playerPaths.TryGetValue(name,out var playerPath)&&ArchiveIO.Exists(playerPath)){AddTxd(playerPath);return;}AddTxd(archiveTxds.Resolve(name,true));return;}
+        if(txds.TryGetValue(name,out var options)){string expected=Path.Combine(root,entry.Category.Replace('/',Path.DirectorySeparatorChar),"Texture dictionaries");var best=options.FirstOrDefault(x=>CI.Equals(Path.GetDirectoryName(x),expected)&&ArchiveIO.Exists(x))??options.FirstOrDefault(ArchiveIO.Exists);if(best!=null){AddTxd(best);return;}}
+        foreach(var folder in new[]{local,Path.Combine(local,"Texture dictionaries"),Path.Combine(Path.GetDirectoryName(local)??local,"Texture dictionaries")}){string candidate=Path.Combine(folder,name+".txd");if(ArchiveIO.Exists(candidate)){AddTxd(candidate);return;}}
         if(dictionaries.Count==0||!CI.Equals(name,entry.Name))AddTxd(archiveTxds.Resolve(name,false));
        }
        if(entry.PlayerPart){
@@ -59,15 +59,15 @@ namespace ThorAssetLibrary {
        var visited=new HashSet<string>(CI);string inherited=entry.Dictionary;while(!string.IsNullOrEmpty(inherited)&&visited.Add(inherited)&&parents.TryGetValue(inherited,out var parentName)){AddName(parentName);inherited=parentName;}
        if(entry.Category.StartsWith("Vehicles",StringComparison.OrdinalIgnoreCase)){AddName("vehicle");AddName("vehiclegeneric");if(!string.IsNullOrEmpty(gameRoot)){AddTxd(Path.Combine(gameRoot,"models","generic","vehicle.txd"));AddTxd(Path.Combine(gameRoot,"models","generic","vehiclegeneric.txd"));}}
        entry.TxdPath=dictionaries.FirstOrDefault();entry.TextureFolder=folders.FirstOrDefault();
-       if(!generated){foreach(string folder in new[]{Path.Combine(local,"Textures",entry.Name),Path.Combine(local,entry.Name),local})if(Directory.Exists(folder)&&!folders.Contains(folder,CI))folders.Add(folder);}
+       if(!generated){foreach(string folder in new[]{Path.Combine(local,"Textures",entry.Name),Path.Combine(local,entry.Name),local})if(ArchiveIO.HasFolder(folder)&&!folders.Contains(folder,CI))folders.Add(folder);}
        entry.TextureFolders=folders.ToArray();entry.TextureDictionaries=dictionaries.ToArray();entry.Police=police.Contains(entry.Name);
        if(upgrades.Contains(entry.Name)||entry.Category.IndexOf("vehicle upgrade",StringComparison.OrdinalIgnoreCase)>=0||entry.Category.IndexOf("veh_mods",StringComparison.OrdinalIgnoreCase)>=0)entry.Category="Vehicles/Upgrade parts";
-       var fileInfo=new FileInfo(p);entry.SourceSize=fileInfo.Length;entry.SourceTicks=fileInfo.LastWriteTimeUtc.Ticks;
-       if(entry.Category=="Uncategorized"||entry.Category=="Models"){bool reused=previous!=null&&previous.TryGetValue(p,out var priorEntry)&&priorEntry.SourceSize==entry.SourceSize&&priorEntry.SourceTicks==entry.SourceTicks&&(priorEntry.Category=="Skins"||priorEntry.Category==entry.Category);if(reused){entry.Category=previous[p].Category;}else if(DffReader.HasCharacterSkin(p,token))entry.Category="Skins";}
+       ArchiveIO.Stat(p,out entry.SourceSize,out entry.SourceTicks);
+       if(entry.Category=="Uncategorized"||entry.Category=="Models"){bool reused=previous!=null&&previous.TryGetValue(p,out var priorEntry)&&priorEntry.SourceSize==entry.SourceSize&&priorEntry.SourceTicks==entry.SourceTicks&&(priorEntry.Category=="Skins"||priorEntry.Category==entry.Category);if(reused){entry.Category=previous[p].Category;}else if(!mounted&&DffReader.HasCharacterSkin(p,token))entry.Category="Skins";}
        if(displayNames.TryGetValue(entry.Name,out var display))entry.DisplayName=display;entry.KnownLod=lod.Contains(entry.Name);entry.SemanticTags=ModelSemanticSearch.Tags(entry);
        if(output.TryGetValue(p,out var prior)){entry.KnownLod|=prior.KnownLod;if(manifest.ContainsKey(p))output[p]=entry;else prior.KnownLod|=entry.KnownLod;}else output[p]=entry;
       }
-      foreach(var child in Directory.EnumerateDirectories(dir)){token.ThrowIfCancellationRequested();if((File.GetAttributes(child)&FileAttributes.ReparsePoint)==0&&(!generated||(!CI.Equals(Path.GetFileName(child),"Textures")&&!CI.Equals(Path.GetFileName(child),"Texture dictionaries"))))pending.Push(child);}
+      if(!mounted)foreach(var child in Directory.EnumerateDirectories(dir)){token.ThrowIfCancellationRequested();if((File.GetAttributes(child)&FileAttributes.ReparsePoint)==0&&(!generated||(!CI.Equals(Path.GetFileName(child),"Textures")&&!CI.Equals(Path.GetFileName(child),"Texture dictionaries"))))pending.Push(child);}
      }catch(IOException){}catch(UnauthorizedAccessException){}
     }
    }

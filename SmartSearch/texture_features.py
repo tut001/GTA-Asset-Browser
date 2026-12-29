@@ -1,14 +1,23 @@
 """Local pixel color measurements and optional English OCR.
 No network access. The caller downloads and verifies the OCR engine.
 """
-import os, sys, ctypes as C, ctypes.util, threading, re
+import os, sys, ctypes as C, ctypes.util, threading, re, base64
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 import numpy as np
 from PIL import Image, ImageOps
 
+def open_image(source):
+    if isinstance(source, dict):
+        w,h=int(source["width"]),int(source["height"])
+        if w<1 or h<1 or w*h>512*512:raise ValueError("Invalid archive image dimensions")
+        raw=base64.b64decode(source["bgra"],validate=True)
+        if len(raw)!=w*h*4:raise ValueError("Invalid archive pixel data")
+        return Image.frombytes("RGBA",(w,h),raw,"raw","BGRA")
+    return Image.open(source)
+
 COLORS=("white","grey","black","red","orange","yellow","green","blue","purple","pink","brown","beige")
 def colors(path):
-    with Image.open(path) as im:
+    with open_image(path) as im:
         return colors_from_image(im)
 
 def colors_from_image(im):
@@ -91,7 +100,7 @@ def _engine(folder):
 
 def text(path,folder):
     lib,engine=_engine(folder)
-    with Image.open(path) as im:
+    with open_image(path) as im:
         if im.width*im.height>100_000_000:return None
         rgba=im.convert("RGBA")
         sample=rgba.copy();sample.thumbnail((128,128))

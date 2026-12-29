@@ -1,7 +1,7 @@
 param([switch]$RequireSignature)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$exe = 'staging/GTA Asset Browser/AssetLibrary.exe'
+$exe = 'staging/GTA Asset Browser/GTA Asset Browser.exe'
 if (!(Test-Path $exe)) { throw 'Run Build-Release.ps1 first' }
 if ($RequireSignature -and (Get-AuthenticodeSignature $exe).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
 $version = (Get-Item $exe).VersionInfo.ProductVersion
