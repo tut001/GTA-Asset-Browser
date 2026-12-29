@@ -114,3 +114,12 @@ RC6 — archive texture identity and workspace responsiveness
 - New GTA/IMG sources appear in the model folder sidebar immediately. Model catalog preparation starts when the source is added and is not cancelled merely by switching workspaces.
 - Direct imports log elapsed catalog time and the number of sources reused from cache in Data/source-import-timing.txt.
 - No changes to the AI model, on-disk vectors or download requirements.
+
+RC7 — file-browser-first startup and shared folders
+- The main window opens before saved data is loaded. A compact, atomically saved binary catalog replaces the per-texture JSON parsing path; the old JSON is retained as a migration snapshot. Existing projects, favorites, hashes and AI aliases are preserved.
+- Texture and model workspaces share one explicit folder list, and removal applies to both. The legacy last-generated folder is no longer an undeletable implicit source.
+- Model catalogs are loaded from their saved snapshot without performing a full rescan on every activation. Adding/removing sources updates the relevant catalog entries; use Rescan to detect external file changes.
+- Opening Models no longer starts inference for every DFF. Use Analyze models to build the complete visual index or Pause AI indexing to stop. Filename, category and cached AI search remain available.
+- Texture AI does not start on launch or merely adding a source. The first semantic texture search starts background analysis if needed; Settings > Analyze textures allows pre-analysis. Existing cached vectors remain usable. Filename search and image browsing do not require AI analysis.
+- Visible thumbnails have priority; hidden texture views stop prefetching. Model semantic metadata is lazy and repeated TXD lookups are memoized.
+- Startup timing is recorded in Data/startup-timing.txt. The legacy JSON is not updated once the new compact catalog is created; keep it only for recovery or rollback.

@@ -18,7 +18,7 @@ namespace ThorAssetLibrary {
   readonly string scripts,root,runtime,model,cache;
   readonly ModelVisualCache modelCache;readonly Manifest manifest;readonly RankingCalibration calibration;readonly ReferenceMaterialBank materialReferences,materialRankingReferences;readonly string quality;readonly bool gpu;
   public bool DevelopmentFeedback {get;set;}
-  readonly object io=new object(), textIO=new object(), textCacheLock=new object(), vectorsLock=new object();
+  readonly object io=new object(), textIO=new object(), textCacheLock=new object(), vectorsLock=new object(),featureLoadLock=new object();
   readonly ConcurrentDictionary<string,float[]> pixelColors=new ConcurrentDictionary<string,float[]>(StringComparer.OrdinalIgnoreCase);
   readonly ConcurrentDictionary<string,string> recognized=new ConcurrentDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   bool colorsLoaded,ocrLoaded;
@@ -284,7 +284,7 @@ namespace ThorAssetLibrary {
    }
    File.WriteAllText(Path.Combine(OcrRoot,"ready"),"v1");try{File.Delete(Path.Combine(OcrRoot,"tesseract.nupkg"));}catch{}
   }
-  void LoadFeatures(bool ocr){
+  void LoadFeatures(bool ocr){lock(featureLoadLock){
    if(ocr?ocrLoaded:colorsLoaded)return;
    string path=Path.Combine(root,ocr?"ocr-v1.jsonl":"colors-v1.jsonl");
    if(File.Exists(path))foreach(string line in File.ReadLines(path))try{
@@ -293,7 +293,7 @@ namespace ThorAssetLibrary {
     else if(!ocr&&r.colors!=null&&r.colors.Length==12)pixelColors[r.hash]=r.colors;
    }catch(ArgumentException){}catch(InvalidOperationException){}
    if(ocr)ocrLoaded=true;else colorsLoaded=true;
-  }
+  }}
   public void LoadFeatureCaches(){LoadFeatures(false);LoadFeatures(true);}
   public int FeatureCount(List<Asset> assets,bool ocr){return assets.Count(a=>a.SearchHash()!=null&&(ocr?recognized.ContainsKey(a.SearchHash()):pixelColors.ContainsKey(a.SearchHash())));}
   public void PrepareFeatures(List<Asset> assets,bool ocr,CancellationToken token,Action<string,int,int> progress){
@@ -330,7 +330,7 @@ namespace ThorAssetLibrary {
    var plan=SearchRanking.Plan(RankingCalibration.ExactRoad(query)?"road":SearchRanking.VisualQuery(query));
    assets=assets.Where(a=>SearchRanking.Eligible(a,plan,hideLod,hideRadar)).ToList();
    if(plan.OcrOnly&&similarHash==null){
-    token.ThrowIfCancellationRequested();
+    LoadFeatures(true);token.ThrowIfCancellationRequested();
     return assets.Where(a=>a.SearchHash()!=null&&recognized.ContainsKey(a.SearchHash())&&!string.IsNullOrEmpty(recognized[a.SearchHash()])).OrderByDescending(a=>recognized[a.SearchHash()].Length).ToList();
    }
    if(similarHash!=null){
@@ -339,6 +339,7 @@ namespace ThorAssetLibrary {
      return found.Where(a=>broad||a.Score>=Math.Max(.50f,found[0].Score-.20f)).Select(a=>a.Asset).ToList();}
    }
    if(assets.Count==0)return assets;
+   if(plan.Colors.Length>0)LoadFeatures(false);
    var hybrid=new HybridTextureSearch(query);
    bool whiteShoe=calibration!=null&&calibration.wholeShoe!=null&&RankingCalibration.WhiteShoe(query);
    bool learnedRoad=calibration!=null&&calibration.road!=null&&RankingCalibration.ExactRoad(query);
@@ -348,7 +349,7 @@ namespace ThorAssetLibrary {
    var neg=all.Skip(whiteShoe?5:plan.Positive.Length).ToArray();var positive=new float[Dimension];
    for(int i=0;i<plan.Positive.Length;i++)for(int j=0;j<Dimension;j++)positive[j]+=all[i][j]*plan.Weights[i];
    List<KeyValuePair<Asset,float[]>> candidates;
-   lock(vectorsLock){candidates=assets.Where(a=>a.SearchHash()!=null&&vectors.ContainsKey(a.SearchHash())).Select(a=>new KeyValuePair<Asset,float[]>(a,vectors[a.SearchHash()])).ToList();}
+   lock(vectorsLock){candidates=new List<KeyValuePair<Asset,float[]>>();foreach(var asset in assets){string key=asset.SearchHash();if(key!=null&&vectors.TryGetValue(key,out var vector))candidates.Add(new KeyValuePair<Asset,float[]>(asset,vector));}}
    var shoePos=whiteShoe?all.Take(5).ToArray():null;var materialPos=plan.StrictMaterial?all.Take(plan.Positive.Length).ToArray():null;
    var roadExtra=plan.Road?TextEmbeddings(SearchRanking.RoadExtraNegatives,token,out device):null;
    var roadProjection=learnedRoad?calibration.RoadProjection(all,Dimension):null;if(roadProjection==null)learnedRoad=false;

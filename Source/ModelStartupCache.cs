@@ -33,10 +33,10 @@ namespace ThorAssetLibrary {
   static string N(string s)=>s??"";
   static string[] ArrayOf(BinaryReader r){int n=r.ReadInt32();if(n<0||n>4096)throw new InvalidDataException("Invalid model cache");var a=new string[n];for(int i=0;i<n;i++)a[i]=S(r);return a;}
   static void ArrayOf(BinaryWriter w,string[] a){a=a??new string[0];w.Write(a.Length);foreach(var x in a)w.Write(N(x));}
-  internal static List<ModelEntry> Read(string path,string key){try{using(var r=new BinaryReader(File.OpenRead(path))){
-    int version=r.ReadInt32();if((version!=Version)||S(r)!=key)return null;int n=r.ReadInt32();if(n<0||n>200000)return null;var result=new List<ModelEntry>(n);
+  internal static List<ModelEntry> Read(string path,string key,bool allowDifferentKey=false){try{using(var r=new BinaryReader(File.OpenRead(path))){
+    int version=r.ReadInt32();if(version!=Version)return null;string savedKey=S(r);if(savedKey!=key&&!allowDifferentKey)return null;int n=r.ReadInt32();if(n<0||n>200000)return null;var result=new List<ModelEntry>(n);
     for(int i=0;i<n;i++){var m=new ModelEntry{Path=S(r),Category=S(r),Dictionary=S(r),TxdPath=S(r),TextureFolder=S(r),DisplayName=S(r),KnownLod=r.ReadBoolean(),Police=r.ReadBoolean(),PlayerPart=r.ReadBoolean(),VisualKey=S(r),PreferredView=r.ReadInt32(),TextureDictionaries=ArrayOf(r),TextureFolders=ArrayOf(r)};
-     if(version>=2){m.SourceSize=r.ReadInt64();m.SourceTicks=r.ReadInt64();}if(m.TxdPath=="")m.TxdPath=null;if(m.TextureFolder=="")m.TextureFolder=null;if(m.VisualKey=="")m.VisualKey=null;m.SemanticTags=ModelSemanticSearch.Tags(m);result.Add(m);}
+     if(version>=2){m.SourceSize=r.ReadInt64();m.SourceTicks=r.ReadInt64();}if(m.TxdPath=="")m.TxdPath=null;if(m.TextureFolder=="")m.TextureFolder=null;if(m.VisualKey=="")m.VisualKey=null;result.Add(m);}
     return result;
    }}catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){return null;}}
   internal static void Save(string path,string key,List<ModelEntry> entries){try{Directory.CreateDirectory(Path.GetDirectoryName(path));string temp=path+".tmp."+Guid.NewGuid().ToString("N");using(var w=new BinaryWriter(File.Create(temp))){

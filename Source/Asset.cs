@@ -10,6 +10,9 @@ namespace ThorAssetLibrary {
  }
  public sealed class LibraryData {
   public int Schema {get;set;} = 1;
+  internal LibraryData SettingsCopy(){var copy=(LibraryData)MemberwiseClone();copy.Assets=new List<Asset>();return copy;}
+  internal void ApplyLoaded(LibraryData saved){foreach(var property in typeof(LibraryData).GetProperties())if(property.CanRead&&property.CanWrite)property.SetValue(this,property.GetValue(saved,null),null);}
+
   public List<string> Folders {get;set;} = new List<string>();
   public List<string> ModelFolders {get;set;} = new List<string>();
   public List<AssetCollection> Collections {get;set;}=new List<AssetCollection>();

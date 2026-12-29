@@ -30,9 +30,15 @@ namespace ThorAssetLibrary {
  // Resolve only exact, associated TXD names from the user's installed archives.
  internal sealed class LocalImgTxdCatalog {
   readonly Dictionary<string,Dictionary<string,ImgEntry>> indexes=new Dictionary<string,Dictionary<string,ImgEntry>>(StringComparer.OrdinalIgnoreCase);
+  readonly Dictionary<string,string> resolved=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   readonly string root,cache;readonly CancellationToken token;
   internal LocalImgTxdCatalog(string root,string cache,CancellationToken token){this.root=root;this.cache=cache;this.token=token;}
   internal string Resolve(string name,bool player){
+   token.ThrowIfCancellationRequested();string key=(player?"player:":"world:")+name;
+   if(resolved.TryGetValue(key,out var result))return result;
+   result=ResolveUncached(name,player);resolved[key]=result;return result;
+  }
+  string ResolveUncached(string name,bool player){
    if(string.IsNullOrEmpty(root)||string.IsNullOrEmpty(cache)||!GtaArchive.SafeName(name))return null;
    foreach(string archive in player?new[]{"player.img"}:new[]{"gta3.img","gta_int.img"}){
     token.ThrowIfCancellationRequested();string path=Path.Combine(root,"models",archive);if(!File.Exists(path))continue;

@@ -59,13 +59,14 @@ namespace ThorAssetLibrary {
   }
   internal bool SelectPath(string path){int index=Items.FindIndex(a=>string.Equals(a.Path,path,StringComparison.OrdinalIgnoreCase));if(index<0)return false;Selected.Clear();Selected.Add(Items[index].Path);anchor=index;ScrollTo(Math.Max(0,MarginY+(index/Columns)*RowH-MarginY));QueueViewport(Items[index]);Invalidate();SelectionChanged?.Invoke();return true;}
   public void LayoutGrid(){if(store==null)return;scrollY=Math.Max(0,Math.Min(scrollY,MaxScroll));QueueViewport();Invalidate();}
+  protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(Visible)QueueViewport();else if(gate!=null)lock(gate)requests.Clear();}
   protected override void OnResize(EventArgs e){base.OnResize(e);if(marqueePending)EndMarquee(false);LayoutGrid();}
   void ScrollTo(int y){int next=Math.Max(0,Math.Min(MaxScroll,y));if(next==scrollY)return;direction=next>scrollY?1:-1;scrollY=next;QueueViewport();if(marqueeActive)UpdateMarquee(PointToClient(Cursor.Position));Invalidate();}
   internal bool TryHoverWheel(int delta){if(!WheelMath.CanMove(scrollY,MaxScroll,delta))return false;ScrollTo(WheelMath.PixelTarget(scrollY,MaxScroll,delta,RowH*2));return true;}
   protected override void OnMouseWheel(MouseEventArgs e){TryHoverWheel(e.Delta);base.OnMouseWheel(e);}
   Bitmap GetThumb(Asset a){string k=a.Thumb??"";Bitmap b;if(images.TryGetValue(k,out b)){lru.Remove(nodes[k]);nodes[k]=lru.AddLast(k);return b;}return null;}
   void QueueViewport(Asset priority=null){
-   if(stopping||store==null)return;var wanted=new List<Asset>();var keys=new HashSet<string>();
+   if(stopping||store==null||!Visible)return;var wanted=new List<Asset>();var keys=new HashSet<string>();
    Action<Asset> want=a=>{string k=a.Thumb;if(!string.IsNullOrEmpty(k)&&!images.ContainsKey(k)&&!failed.Contains(k)&&keys.Add(k))wanted.Add(a);};
    if(priority!=null)want(priority);
    for(int i=FirstVisible;i<LastVisible;i++)want(Items[i]);

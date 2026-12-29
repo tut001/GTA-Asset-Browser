@@ -15,12 +15,19 @@ namespace ThorAssetLibrary {
  public sealed partial class Store {
   JavaScriptSerializer Serializer() {return new JavaScriptSerializer {MaxJsonLength=int.MaxValue, RecursionLimit=64};}
   public bool RecoveredFromBackup {get;private set;}
+  string CompactPath=>Path.Combine(DataDir,"library-v2.bin");
   public LibraryData Load() {
    LibraryData Parse(string json){
     var parsed=Serializer().Deserialize<LibraryData>(json);
     if(parsed!=null&&parsed.Schema!=1)throw new NotSupportedException("Unsupported library database version.");
     if(parsed==null||parsed.Assets==null||parsed.Folders==null)throw new InvalidDataException("Damaged library database.");
     return parsed;
+   }
+   if(File.Exists(CompactPath)||File.Exists(CompactPath+".bak")){
+    LibraryData compact;
+    try{compact=LibraryBinaryIndex.Read(CompactPath,Parse);}
+    catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is ArgumentException||ex is InvalidOperationException||ex is FormatException){if(!File.Exists(CompactPath+".bak"))throw;compact=LibraryBinaryIndex.Read(CompactPath+".bak",Parse);RecoveredFromBackup=true;}
+    BrowserDefaults.NormalizeFolders(compact);return compact;
    }
    bool recovered;var data=LibraryIndexRecovery.Read(IndexPath,Parse,()=>new LibraryData(),out recovered);RecoveredFromBackup=recovered;
    if(BrowserDefaults.Unassigned(data).Count>0&&File.Exists(IndexPath+".bak")){
@@ -30,12 +37,16 @@ namespace ThorAssetLibrary {
    // The index already stores the LOD source from discovery/last rescan.
    // Do not reopen GTA game IPL data or association manifests during startup.
    // Rescan refreshes this metadata along with other indexed information.
+   BrowserDefaults.NormalizeFolders(data);
+   if(!recovered&&File.Exists(IndexPath))try{Save(data);}catch(IOException){}catch(UnauthorizedAccessException){}
    return data;
   }
   public void Save(LibraryData data) {
-   string temp=IndexPath+".tmp";
-   File.WriteAllText(temp,Serializer().Serialize(data));
-   LibraryIndexRecovery.Commit(temp,IndexPath,RecoveredFromBackup);RecoveredFromBackup=false;
+   // Keep the legacy JSON unchanged for recovery/downgrade. The compact
+   // binary is authoritative once committed and avoids per-asset reflection.
+   string temp=CompactPath+".tmp";
+   LibraryBinaryIndex.Write(temp,data,d=>Serializer().Serialize(d));
+   LibraryIndexRecovery.Commit(temp,CompactPath,RecoveredFromBackup);RecoveredFromBackup=false;
   }
   public string ThumbPath(Asset a) { return Path.Combine(ThumbDir,a.Thumb??""); }
   // Stage 2: complete metadata with a bounded worker pool; no thumbnail writes.

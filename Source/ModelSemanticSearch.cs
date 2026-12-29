@@ -37,7 +37,7 @@ namespace ThorAssetLibrary {
    var words=q.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries).Where(x=>x!="a"&&x!="an"&&x!="the"&&x!="model"&&x!="3d"&&x!="of").ToArray();
    if(words.Length==0)return candidates.ToList();var concepts=new HashSet<string>(inferred??new string[0],StringComparer.OrdinalIgnoreCase);
    var ranked=new List<Tuple<ModelEntry,int>>();foreach(var m in candidates){
-    string name=Clean(m.Name),dict=Clean(m.Dictionary),display=Clean(m.DisplayName),cat=Clean(m.Category);var tags=m.SemanticTags??Tags(m);var tagWords=string.Join(" ",tags).Split(' ');
+    string name=Clean(m.Name),dict=Clean(m.Dictionary),display=Clean(m.DisplayName),cat=Clean(m.Category);var tags=m.SemanticTags??(m.SemanticTags=Tags(m));var tagWords=string.Join(" ",tags).Split(' ');
     int score=0;bool all=true;foreach(string word in words){int match=word=="rock"?(RockCue(name)?22:RockCue(display)?20:RockCue(dict)?16:tagWords.Contains(word)?14:0):name.Contains(word)?22:display.Contains(word)?20:dict.Contains(word)?16:tagWords.Contains(word)?14:cat.Contains(word)?9:0;if(match==0){all=false;break;}score+=match;}
     if(all){if(name.Contains(raw))score+=30;if(display.Contains(raw))score+=18;ranked.Add(Tuple.Create(m,score));}
     else if(concepts.Count>0&&tags.Any(concepts.Contains))ranked.Add(Tuple.Create(m,5));

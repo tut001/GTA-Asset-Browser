@@ -206,7 +206,7 @@ namespace ThorAssetLibrary {
   // GTA texture names can place LOD anywhere, including before an arbitrary suffix.
   // Resolution is never sufficient evidence; only the filename stem is checked.
   public static bool IsLod(Asset a)=>!string.IsNullOrEmpty(a.LodSource)||Name(a).IndexOf("lod",StringComparison.OrdinalIgnoreCase)>=0;
-  public static bool IsRadar(Asset a)=>RadarName.IsMatch(Name(a));
+  public static bool IsRadar(Asset a){string name=Name(a);return (name.StartsWith("radar",StringComparison.OrdinalIgnoreCase)||name.StartsWith("minimap",StringComparison.OrdinalIgnoreCase))&&RadarName.IsMatch(name);}
   public static bool Eligible(Asset a,SearchPlan p,bool hideLod,bool hideRadar){
    return !(hideLod&&IsLod(a))&&!(hideRadar&&IsRadar(a))&&(!p.WantsLod||IsLod(a))&&(!p.WantsMap||!Has(p.Positive[0],@"^radar(?:\s*\d+)?$")||IsRadar(a));
   }

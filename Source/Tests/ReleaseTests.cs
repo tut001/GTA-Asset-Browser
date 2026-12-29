@@ -13,6 +13,24 @@ class ReleaseTests {
  }
  static byte[] Chunk(uint type,byte[] data){using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){w.Write(type);w.Write((uint)data.Length);w.Write(0u);w.Write(data);return m.ToArray();}}
  public static void Run(Action<bool,string> check){
+  var unified=new LibraryData{LastRawTestPath="ghost"};unified.Folders.Add("textures");unified.ModelFolders.Add("models");unified.ModelFolders.Add("TEXTURES");
+  BrowserDefaults.NormalizeFolders(unified);
+  check(unified.Folders.SequenceEqual(new[]{"textures","models"})&&unified.ModelFolders.SequenceEqual(unified.Folders)&&unified.LastRawTestPath==null,"legacy folders unified; implicit ghost path not registered");
+  BrowserDefaults.RegisterFolder(unified,"test");unified.LastRawTestPath="test";unified.Assets.Add(new Asset{Path=Path.Combine("test","a.png")});
+  check(BrowserDefaults.UnregisterFolder(unified,"TEST")&&unified.LastRawTestPath==null&&unified.Assets.Count==0&&!unified.ModelFolders.Contains("test")&&!unified.Folders.Contains("test"),"remove source from both workspaces and clear legacy auto-registration");
+  string compact=Path.Combine(Path.GetTempPath(),"gab-compact-"+Guid.NewGuid().ToString("N")+".bin");
+  try{
+   var d=new LibraryData{TileSize=128,LastGtaRoot="game",AIEnabled=false};d.Folders.Add("root");d.FavoriteTextures.Add("root/a.png");d.Collections.Add(new AssetCollection{Name="project"});
+   for(int i=0;i<80000;i++)d.Assets.Add(new Asset{Path="root/a"+i+".png",Width=256,Height=128,Bytes=42,Modified=8,Format="PNG",Transparent=true,Hash=new string('a',64),Thumb="thumb",BaseHash=new string('b',64),PixelHash=i%2==0?null:new string('c',64),AiHash=new string('d',64),SeamlessAxesV2=i%2==0?(int?)null:3,LodSource=i%2==0?null:"lod"});
+   var clock=System.Diagnostics.Stopwatch.StartNew();
+   LibraryBinaryIndex.Write(compact,d,x=>System.Text.Json.JsonSerializer.Serialize(x));double writeMs=clock.Elapsed.TotalMilliseconds;clock.Restart();
+   var copy=LibraryBinaryIndex.Read(compact,x=>System.Text.Json.JsonSerializer.Deserialize<LibraryData>(x));double readMs=clock.Elapsed.TotalMilliseconds;
+   check(copy.Assets.Count==d.Assets.Count&&copy.Assets[0].PixelHash==null&&copy.Assets[1].PixelHash==d.Assets[1].PixelHash&&copy.Assets[1].AiHash==d.Assets[1].AiHash&&copy.Assets[1].SeamlessAxesV2==3&&copy.Assets[0].SeamlessAxesV2==null&&copy.Assets[1].LodSource=="lod"&&copy.Assets[0].Transparent&&copy.Assets[0].Width==256&&copy.Assets[0].Bytes==42,"compact index retains exact texture metadata and AI aliases");
+   check(copy.TileSize==128&&copy.Folders.Single()=="root"&&copy.FavoriteTextures.Single()=="root/a.png"&&copy.Collections.Single().Name=="project"&&!copy.AIEnabled,"compact index preserves preferences and projects");
+   var live=new LibraryData();live.ApplyLoaded(copy);check(object.ReferenceEquals(live.Assets,copy.Assets)&&live.Folders.SequenceEqual(copy.Folders),"apply background-loaded data to existing shared workspace state");
+   File.AppendAllText(compact,"corruption");bool rejected=false;try{LibraryBinaryIndex.Read(compact,x=>System.Text.Json.JsonSerializer.Deserialize<LibraryData>(x));}catch(InvalidDataException){rejected=true;}check(rejected,"compact index rejects corrupt trailing data");
+   Console.WriteLine("Synthetic compact index: 80,000 rows, write "+writeMs.ToString("0")+" ms, read "+readMs.ToString("0")+" ms (Linux, not Windows startup)");
+  }finally{if(File.Exists(compact))File.Delete(compact);}
   var oldAi=new LibraryData{SearchQuality="CLIP",StrongMode=true,AdvancedModels=true,AdvancedTextures=true,AIEnabled=false,Gpu=false};oldAi.Folders.Add("assets");oldAi.FavoriteModels.Add("car.dff");oldAi.UseNormalAi();
   check(oldAi.SearchQuality=="High Quality"&&!oldAi.StrongMode&&!oldAi.AdvancedModels&&!oldAi.AdvancedTextures&&!oldAi.AIEnabled&&!oldAi.Gpu&&oldAi.Folders.Single()=="assets"&&oldAi.FavoriteModels.Single()=="car.dff","Normal-only migration preserves data, AI enable and GPU preferences");
   Asset A(string name)=>new Asset{Path=name,Format="PNG"};

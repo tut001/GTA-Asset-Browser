@@ -21,8 +21,15 @@ namespace ThorAssetLibrary {
     &&SearchRanking.Eligible(a,plan,hideLod,hideRadar)).ToList();
    var hybrid=string.IsNullOrWhiteSpace(hybridQuery)?null:new HybridTextureSearch(hybridQuery);
    if(!hideDuplicates)return result;
-   var representatives=result.GroupBy(a=>string.IsNullOrEmpty(a.Hash)?"path:"+a.Path:"hash:"+a.DuplicateHash()).Select(g=>g.OrderBy(a=>!plan.WantsLod&&SearchRanking.IsLod(a)).ThenBy(a=>!plan.WantsMap&&SearchRanking.IsRadar(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Strong(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Verified(a)).First()).ToList();
-   return representatives.GroupBy(a=>a.PixelHash==null?"native:"+(a.DuplicateHash()??a.Path):"pixel:"+a.PixelHash).Select(g=>g.First()).ToList();
+   var representatives=new List<Asset>();var byKey=new Dictionary<string,int>(StringComparer.Ordinal);
+   bool Prefer(Asset a,Asset b){
+    if(!plan.WantsLod){bool al=SearchRanking.IsLod(a),bl=SearchRanking.IsLod(b);if(al!=bl)return !al;}
+    if(!plan.WantsMap){bool ar=SearchRanking.IsRadar(a),br=SearchRanking.IsRadar(b);if(ar!=br)return !ar;}
+    if(hybrid!=null){bool x=hybrid.Strong(a),y=hybrid.Strong(b);if(x!=y)return x;x=hybrid.Verified(a);y=hybrid.Verified(b);if(x!=y)return x;}
+    return false;
+   }
+   foreach(var a in result){string key=string.IsNullOrEmpty(a.Hash)?"path:"+a.Path:a.DuplicateHash();if(!byKey.TryGetValue(key,out int index)){byKey[key]=representatives.Count;representatives.Add(a);}else if(Prefer(a,representatives[index]))representatives[index]=a;}
+   var pixels=new HashSet<string>(StringComparer.Ordinal);return representatives.Where(a=>a.PixelHash==null||pixels.Add(a.PixelHash)).ToList();
   }
  }
 }

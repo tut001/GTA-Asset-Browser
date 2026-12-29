@@ -22,6 +22,26 @@ namespace ThorAssetLibrary {
    if(normalSize.Width>0&&normalSize.Height>0){data.WindowWidth=normalSize.Width;data.WindowHeight=normalSize.Height;}
    if(maximized.HasValue)data.WindowMaximized=maximized.Value;
   }
+  // One explicit source registry for both workspaces. The old last-generation
+  // hint is never an implicit source, so a deleted folder cannot reappear.
+  internal static void NormalizeFolders(LibraryData data){
+   data.Folders=(data.Folders??new List<string>()).Concat(data.ModelFolders??new List<string>()).Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+   data.ModelFolders=new List<string>(data.Folders);
+   if(!data.Folders.Contains(data.LastRawTestPath,StringComparer.OrdinalIgnoreCase))data.LastRawTestPath=null;
+  }
+  internal static bool RegisterFolder(LibraryData data,string root){
+   bool added=!data.Folders.Contains(root,StringComparer.OrdinalIgnoreCase);
+   if(added)data.Folders.Add(root);
+   if(!data.ModelFolders.Contains(root,StringComparer.OrdinalIgnoreCase))data.ModelFolders.Add(root);
+   return added;
+  }
+  internal static bool UnregisterFolder(LibraryData data,string root){
+   bool removed=data.Folders.RemoveAll(x=>string.Equals(x,root,StringComparison.OrdinalIgnoreCase))>0;
+   removed|=data.ModelFolders.RemoveAll(x=>string.Equals(x,root,StringComparison.OrdinalIgnoreCase))>0;
+   if(string.Equals(root,data.LastRawTestPath,StringComparison.OrdinalIgnoreCase)){data.LastRawTestPath=null;removed=true;}
+   data.Assets.RemoveAll(a=>Under(a.Path,root)&&!data.Folders.Any(f=>Under(a.Path,f)));
+   return removed;
+  }
   public static string LibraryAt(IList<string> folders,int index){return index>=0&&index<folders.Count?folders[index]:null;}
   public static bool Under(string path,string folder){
    if(string.IsNullOrEmpty(path)||string.IsNullOrEmpty(folder))return false;
