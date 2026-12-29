@@ -58,6 +58,7 @@ class ReleaseTests {
   cached.SourceTicks=0;check(!LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>true),"legacy unstamped catalog entry is verified");
   int Grey(int x)=>unchecked((int)0xff000000)|(x<<16)|(x<<8)|x;
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(120))==3,"seamless both axes");
+  check(SeamlessRules.Detect(16,16,(x,y)=>x==0||x==15||y==0||y==15?0:Grey(120))==0,"transparent empty cutout borders do not imply a seamless tile");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(y*16))==1,"seamless horizontal only");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(x*16))==2,"seamless vertical only");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey((x+y)*8))==0,"seamless neither axis");
@@ -66,6 +67,20 @@ class ReleaseTests {
   check(SeamlessRules.Matches(3,2)&&!SeamlessRules.Matches(1,2)&&!SeamlessRules.Matches(2,2),"both direction filter");
   check(SeamlessRules.Matches(1,3)&&!SeamlessRules.Matches(3,3)&&SeamlessRules.Matches(2,4)&&!SeamlessRules.Matches(3,4),"one-direction filters are exact");
 
+  string cacheDir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(cacheDir);
+  try{
+   string img=Path.Combine(cacheDir,"test.img");File.WriteAllBytes(img,new byte[]{1,2,3});
+   string parent=Path.Combine(cacheDir,"cache");Directory.CreateDirectory(parent);
+   string stamp=ArchiveBrowseCache.Fingerprint(img,true,CancellationToken.None);
+   string dest=ArchiveBrowseCache.NewCache(parent,img,true);Directory.CreateDirectory(dest);
+   check(ArchiveBrowseCache.Find(parent,img,stamp,true)==null,"partial archive cache is not reused");
+   File.WriteAllText(Path.Combine(dest,GtaPngTest.Marker),"finished");File.WriteAllText(Path.Combine(dest,"Asset associations.tsv"),"header");
+   ArchiveBrowseCache.Complete(dest,img,stamp,true);
+   check(ArchiveBrowseCache.Find(parent,img,stamp,true)==dest&&ArchiveBrowseCache.Source(dest)==img,"finished archive cache reuses canonical source");
+   File.AppendAllText(img,"changed");string changed=ArchiveBrowseCache.Fingerprint(img,true,CancellationToken.None);
+   check(stamp!=changed&&ArchiveBrowseCache.Find(parent,img,changed,true)==null,"changed archive does not reuse stale cache");
+   check(ArchiveBrowseCache.NewCache(parent,img,true)!=dest,"new cache revision does not overwrite previous files");
+  }finally{Directory.Delete(cacheDir,true);}
   string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
   try{
    var oldRoot=Path.Combine(root,"old");var newRoot=Path.Combine(root,"new");Directory.CreateDirectory(newRoot);

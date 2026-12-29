@@ -250,7 +250,12 @@ namespace ThorAssetLibrary {
   async void CopyCollision(){
    var chosen=selected;if(chosen==null||collisionBusy)return;collisionBusy=true;collision.Enabled=false;status.Text="Finding collision for "+chosen.Name+"…";
    try{
-    string gta=data.LastGtaRoot;var roots=Roots().ToArray();if(string.IsNullOrEmpty(gta))gta=GtaImport.DetectRoot(null);
+    string gta=data.LastGtaRoot;var roots=Roots().ToArray();
+    var cacheRoot=roots.FirstOrDefault(r=>chosen.Path.StartsWith(r.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)&&ArchiveBrowseCache.Source(r)!=null);
+    string mounted=cacheRoot==null?null:ArchiveBrowseCache.Source(cacheRoot);
+    if(mounted!=null&&Directory.Exists(mounted))gta=mounted;
+    else if(mounted!=null&&File.Exists(mounted))roots=roots.Concat(new[]{Path.GetDirectoryName(mounted)}).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    if(string.IsNullOrEmpty(gta))gta=GtaImport.DetectRoot(null);
     var matches=await Task.Run(()=>CollisionArchive.Find(chosen.Path,gta,roots,CancellationToken.None));if(IsDisposed)return;
     if(matches.Count==0){status.Text="No collision found for "+chosen.Name+".";return;}
     CollisionRecord item=matches[0];

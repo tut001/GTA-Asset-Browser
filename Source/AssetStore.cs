@@ -40,13 +40,13 @@ namespace ThorAssetLibrary {
   public string ThumbPath(Asset a) { return Path.Combine(ThumbDir,a.Thumb??""); }
   // Stage 2: complete metadata with a bounded worker pool; no thumbnail writes.
   public void Analyze(List<Asset> pending,CancellationToken token,Action<Asset> completed,Action<string> failed) {
-   Parallel.ForEach(pending,new ParallelOptions{CancellationToken=token,MaxDegreeOfParallelism=Math.Min(8,Math.Max(1,Environment.ProcessorCount/2))},a=>{
-    try{completed(ReadMetadata(a,token));}
+   Parallel.ForEach(pending,new ParallelOptions{CancellationToken=token,MaxDegreeOfParallelism=1},a=>{
+    try{completed(ReadMetadata(a,token));Thread.Sleep(2);}
     catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is System.Runtime.InteropServices.ExternalException||e is OutOfMemoryException){failed(a.Path+": "+e.Message);}
    });
   }
   static Asset ReadMetadata(Asset initial,CancellationToken token) {
-   var a=new Asset{Path=initial.Path,Bytes=initial.Bytes,Modified=initial.Modified,Format=initial.Format,Thumb=initial.Thumb,LodSource=initial.LodSource};
+   var a=new Asset{Path=initial.Path,Bytes=initial.Bytes,Modified=initial.Modified,Format=initial.Format,Thumb=initial.Thumb,LodSource=initial.LodSource,SeamlessAxesV2=initial.SeamlessAxesV2};
    var fi=new FileInfo(a.Path);
    if(fi.Length!=a.Bytes||fi.LastWriteTimeUtc.Ticks!=a.Modified)throw new IOException("File changed during scan; rescan.");
    using(var file=new FileStream(a.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
@@ -107,7 +107,6 @@ namespace ThorAssetLibrary {
   }
   // On-demand legacy-index check: same thumbnail pixels/rules as the visible badge.
   internal int? CheckSeamless(Asset a){
-   if(!a.IsAnalyzed())return null;if(a.Transparent)return 0;
    try{using(var b=LoadOrCreateThumbnail(a))return b==null?(int?)null:SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}
    catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is System.Runtime.InteropServices.ExternalException||e is OutOfMemoryException){return null;}
   }

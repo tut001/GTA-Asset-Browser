@@ -81,7 +81,7 @@ Keep a backup of Data and Cache before updating. For a reproducible bug,
 report the app version, Windows version, selected workspace, relevant
 filename or query, and what happened. Do not share private assets.
 
-Build verification: 392 automated C# logic/geometry checks and 4 mocked
+Build verification: 397 automated C# logic/geometry checks and 4 mocked
 Python worker pipeline tests passed. The Windows executable compiled
 successfully with seven icon sizes. Windows UI, clipboard, actual GTA
 assets, GPU installation and startup timing remain unverified in the
@@ -90,3 +90,11 @@ The release archive has been checked for ZIP integrity; it contains no
 user library, personal caches, neural weights, or original GTA files.
 Credits: GTA Asset Browser by Thor. Grand Theft Auto is the property of
 its respective owners. This is an independent asset-browsing utility.
+
+RC4 changes (release candidate)
+- Folder menu dark background, toggle-to-close, and separate browsing/export commands.
+- Installation and IMG browsing use a persistent application-managed archive cache. Cold cache preparation still extracts DFF/TXD/PNG files internally; this is not zero-extraction streaming.
+- Single independent Seamless dynamic filter; progressively displays confirmed matches, refreshes old cache classifications.
+- Metadata indexing limited to one paced worker. First-time indexing may take longer, but browsing begins after discovery. Defender is not disabled or excluded.
+- Updated Windows Explorer/taskbar app identity. Old pinned shortcuts may need to be removed and re-pinned.
+- The 139 additional reviewed samples are used for a private candidate only. Existing release AI is unchanged.
