@@ -1,0 +1,2133 @@
+{
+  "method": "Additional CC0 diffuse maps, publisher metadata labels, no visual review; held-out 48 examples not used in reference centers. Sand and sidewalk centers updated for ranking only; no model fine-tuning.",
+  "license": "CC0-1.0",
+  "new_samples": 55,
+  "references": [
+    {
+      "asset": "asphalt_01",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/asphalt_01",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg",
+      "original_sha256": "99b6f6bdfbd09279f3f550ac9593336df541aa2319537566eeb3e737d8512010",
+      "derived_sha256": "c1d298f1855190724cf1b6a65f582e7f064088775e02213dbdb074a5e7ee5698",
+      "derived_file": "images/asphalt_01.png",
+      "development_group": "road",
+      "publisher_name": "Asphalt 01",
+      "publisher_tags": [
+        "rough",
+        "dirty",
+        "asphalt",
+        "road",
+        "worn"
+      ],
+      "publisher_categories": [
+        "asphalt",
+        "floor",
+        "outdoor",
+        "road"
+      ],
+      "publisher_description": "Free 8K asphalt texture: worn, dirty road surface with a coarse, rough aggregate, compacted bumps and subtle grime discoloration.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "asphalt_04",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/asphalt_04",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_04/asphalt_04_diff_1k.jpg",
+      "original_sha256": "837a78bb1e94864c221f847c85480484e953a9ee958772481dd2c501e18def2e",
+      "derived_sha256": "01b9498ff5100a3418841a3aa0f5bd36dfe1536613e4f780377427ed1ff1b132",
+      "derived_file": "images/asphalt_04.png",
+      "development_group": "road",
+      "publisher_name": "Asphalt 04",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "dry",
+        "cracked",
+        "discolored",
+        "asphalt",
+        "road",
+        "street"
+      ],
+      "publisher_categories": [
+        "man made",
+        "outdoor",
+        "road"
+      ],
+      "publisher_description": "Free 16K texture: weathered, rough asphalt with dry, discolored tones, fine aggregate and subtle cracks - ideal for worn roads and urban outdoor scenes.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "asphalt_floor",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/asphalt_floor",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_floor/asphalt_floor_diff_1k.jpg",
+      "original_sha256": "3c4b3ff069a45e3af920f179ab8446a24c9c5cba32c563c235301e638e0ffb55",
+      "derived_sha256": "e908c88931007f06db4466a02fce7aea6846f9eb79f3c46693ee0fb0a39962b7",
+      "derived_file": "images/asphalt_floor.png",
+      "development_group": "road",
+      "publisher_name": "Asphalt Floor",
+      "publisher_tags": [
+        "flat",
+        "asphalt",
+        "brown",
+        "even",
+        "dry",
+        "smooth",
+        "ground"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "man made",
+        "floor",
+        "clean",
+        "concrete",
+        "road",
+        "asphalt",
+        "plaster-concrete"
+      ],
+      "publisher_description": "Free 8K asphalt texture with an even, dry brown surface, fine-grained aggregate, subtle roughness and a smooth, clean man-made appearance.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "worn_asphalt",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/worn_asphalt",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_asphalt/worn_asphalt_diff_1k.jpg",
+      "original_sha256": "3bf71ad290730092ad2aee85e246b2e43318bc1f32261826ba91250e815b5f72",
+      "derived_sha256": "6fa29343c2dd28eef6ce415adfb50bd98e96488dc145a74157d24e1cf336a05b",
+      "derived_file": "images/worn_asphalt.png",
+      "development_group": "road",
+      "publisher_name": "Worn Asphalt",
+      "publisher_tags": [
+        "asphalt",
+        "asphalt road",
+        "petals",
+        "plant debris",
+        "outdoor",
+        "cracked",
+        "driveway",
+        "sticks",
+        "twigs",
+        "leaf litter",
+        "worn",
+        "coarse",
+        "gritty",
+        "gravelly"
+      ],
+      "publisher_categories": [
+        "floor",
+        "asphalt"
+      ],
+      "publisher_description": "Free 16K worn asphalt texture: coarse, gritty, gravelly surface with cracks, leaf litter, twigs and petals - great for outdoor roads, driveways and ground props.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "coast_sand_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/coast_sand_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_03/coast_sand_03_diff_1k.jpg",
+      "original_sha256": "83f048d3d2931f193e498e7e9e687fba116c227fba827998614003707cd27c38",
+      "derived_sha256": "eb665f69c54caf084244e266597fe70498fb229caac8406f78d331a01ceaafed",
+      "derived_file": "images/coast_sand_03.png",
+      "development_group": "sand",
+      "publisher_name": "Coast Sand 03",
+      "publisher_tags": [
+        "sand",
+        "pebbles",
+        "stones",
+        "beach",
+        "seaside",
+        "ocean",
+        "costal",
+        "brown",
+        "ground",
+        "gravel",
+        "dry",
+        "pathway",
+        "coral",
+        "rock",
+        "broken",
+        "nature",
+        "debris"
+      ],
+      "publisher_categories": [
+        "sand",
+        "terrain",
+        "rock",
+        "outdoor",
+        "natural",
+        "collection: smugglers_cove"
+      ],
+      "publisher_description": "Free 16K texture of coarse coastal sand with mixed pebbles, broken coral and gritty brown gravel; high-detail dry, uneven surface with scattered debris.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "park_sand",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/park_sand",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/park_sand/park_sand_diff_1k.jpg",
+      "original_sha256": "b53bd5dd3060602d6923fba28ff9bcd6f428ed4335f3a38a4ff2e31695a99afe",
+      "derived_sha256": "82c1f4cffbb7d7b35770bed27b561c320fcb05f4e705cba59e960bd94dd219e1",
+      "derived_file": "images/park_sand.png",
+      "development_group": "sand",
+      "publisher_name": "Park Sand",
+      "publisher_tags": [
+        "brown",
+        "ground",
+        "sand",
+        "trampled",
+        "tracks",
+        "park"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "natural",
+        "sand"
+      ],
+      "publisher_description": "Free 8K texture of brown park sand - trampled, chaotic surface with footprints, tracks, shallow ruts and granular, dry matte finish.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "red_sand",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/red_sand",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sand/red_sand_diff_1k.jpg",
+      "original_sha256": "bac024c281b5a03f95bd22c89207d188fa62a41ed22e8615535f0e1ce5885fbc",
+      "derived_sha256": "31eb5c21d7b0e850794d5ba8d91e195d293e14fbb6a6f8089f947fb89d4e8792",
+      "derived_file": "images/red_sand.png",
+      "development_group": "sand",
+      "publisher_name": "Red Sand",
+      "publisher_tags": [
+        "red",
+        "sand",
+        "outdoor",
+        "footprints",
+        "dusty",
+        "ground",
+        "tracks",
+        "tyre tracks",
+        "tire tracks",
+        "trampled"
+      ],
+      "publisher_categories": [
+        "floor",
+        "sand",
+        "outdoor"
+      ],
+      "publisher_description": "Free 8K texture of dusty red sand with compacted, trampled surface showing shallow footprints and tyre tracks; gritty, matte finish with fine granular detail.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "damp_beach_sand_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/damp_beach_sand_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand_02/damp_beach_sand_02_diff_1k.jpg",
+      "original_sha256": "805e60b02106f73baeb0af15d593afe83a2e793d7c705d4c21df9ff68d980a5a",
+      "derived_sha256": "e96001386b384b072e88c3b9233605c6a99e7f5b3c3c1e09bb4eb1bb4577ce25",
+      "derived_file": "images/damp_beach_sand_02.png",
+      "development_group": "sand",
+      "publisher_name": "Damp Beach Sand 02",
+      "publisher_tags": [
+        "sand",
+        "sandy",
+        "beach",
+        "sandy beach",
+        "damp",
+        "tidal",
+        "striated",
+        "pitted",
+        "impressions",
+        "imprinted",
+        "compact",
+        "shore"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "sand"
+      ],
+      "publisher_description": "Free 8K damp beach sand texture with compacted, slightly glossy wet grit, subtle striations, small pits and dark speckling in a muted brown tone.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "brick_pavement_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/brick_pavement_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_pavement_02/brick_pavement_02_diff_1k.jpg",
+      "original_sha256": "fa1ce4c6da38bc75e488557420a03cb94e696c651075d36a7363cdc61c1b3944",
+      "derived_sha256": "fa700f91be1bba027d212a840ff8cd1cb390638cc10da5365da8da88ea131f3a",
+      "derived_file": "images/brick_pavement_02.png",
+      "development_group": "sidewalk",
+      "publisher_name": "Brick Pavement 02",
+      "publisher_tags": [
+        "old",
+        "rough",
+        "brick",
+        "bricks",
+        "pavement",
+        "gray",
+        "outdoor flooring",
+        "urban",
+        "sidewalk"
+      ],
+      "publisher_categories": [
+        "floor",
+        "man made",
+        "brick"
+      ],
+      "publisher_description": "Free 8K texture of rough, old gray brick pavement with worn edges, coarse grain and deep mortar joints; uneven, weathered stone look.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "concrete_pavement_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/concrete_pavement_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_03/concrete_pavement_03_diff_1k.jpg",
+      "original_sha256": "0c23759579103fc334bb9211c71fd026322b44fceb9cdeba8f2d7e0b17fefc8e",
+      "derived_sha256": "59c105986d09497179b86e5a829270eb0bd5a4e6dc8586ccc41b8988b8c2d69d",
+      "derived_file": "images/concrete_pavement_03.png",
+      "development_group": "sidewalk",
+      "publisher_name": "Concrete Pavement 03",
+      "publisher_tags": [
+        "rough",
+        "outdoor",
+        "outdoor flooring",
+        "concrete",
+        "tiled",
+        "pavement",
+        "urban",
+        "sidewalk",
+        "rough  ",
+        "checkerboard",
+        "sidewalk texture"
+      ],
+      "publisher_categories": [
+        "floor",
+        "man made",
+        "concrete",
+        "outdoor",
+        "plaster-concrete"
+      ],
+      "publisher_description": "Free 8K concrete pavement texture featuring rough, tiled checkerboard sidewalk panels with subtle color variation, gritty surface and shallow grout lines.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "herringbone_pavement_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/herringbone_pavement_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/herringbone_pavement_03/herringbone_pavement_03_diff_1k.jpg",
+      "original_sha256": "174c13d45e89b63f04c39cf08a7d621b68d0778767b602e714f7f1065034c0d9",
+      "derived_sha256": "56ee18dd40c2227142b13da601bdf3eb69feea64c7d4d5bf014bffac20d78487",
+      "derived_file": "images/herringbone_pavement_03.png",
+      "development_group": "sidewalk",
+      "publisher_name": "Herringbone Pavement 03",
+      "publisher_tags": [
+        "weathered",
+        "worn",
+        "rough",
+        "discolored",
+        "damaged",
+        "dirty",
+        "aged",
+        "timeworn",
+        "moss",
+        "trampled",
+        "dirt",
+        "pavement",
+        "weatherbeaten",
+        "mosscovered",
+        "mossy",
+        "driveway texture"
+      ],
+      "publisher_categories": [
+        "dirty",
+        "brick",
+        "outdoor"
+      ],
+      "publisher_description": "Free 16K herringbone pavement texture showing weathered, darkened bricks with rough, worn surfaces, dirt-filled joints and subtle age discoloration.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "pavement_06",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/pavement_06",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_06/pavement_06_diff_1k.jpg",
+      "original_sha256": "c9c15274228c36875ad33ff64a0c7bef723e9a529bab6422d413c9bc6dca58a8",
+      "derived_sha256": "7c5def2ac3bc64821bd4d827fdf935f1e7e1bd120e7320bcdebf0bf9a101b764",
+      "derived_file": "images/pavement_06.png",
+      "development_group": "sidewalk",
+      "publisher_name": "Pavement 06",
+      "publisher_tags": [
+        "rough",
+        "exterior",
+        "outdoor",
+        "walkway",
+        "pavers",
+        "outdoor flooring",
+        "urban",
+        "footpath",
+        "cityscape",
+        "interlocking bricks",
+        "sidewalk",
+        "antislip"
+      ],
+      "publisher_categories": [
+        "dirty",
+        "brick",
+        "floor",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture of rough brown-red interlocking brick pavement with gritty anti-slip surface, subtle wear, dirt-filled joints and low sheen.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "dirt_aerial_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/dirt_aerial_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt_aerial_02/dirt_aerial_02_diff_1k.jpg",
+      "original_sha256": "6a039c20e1e702733b88c429c06994cc9403c1a049e72af70750db1ea3e3e743",
+      "derived_sha256": "ce438f4506c3fde44a39f87264727d0cac729c3c8991199d12d3b57da9f4a9a5",
+      "derived_file": "images/dirt_aerial_02.png",
+      "development_group": "dirt",
+      "publisher_name": "Dirt Aerial 02",
+      "publisher_tags": [
+        "mud",
+        "rough",
+        "soil",
+        "erosion",
+        "compacted",
+        "tracks"
+      ],
+      "publisher_categories": [
+        "terrain",
+        "outdoor",
+        "sand",
+        "natural",
+        "aerial"
+      ],
+      "publisher_description": "Free 8K texture of compacted, eroded brown dirt with muddy patches, rough cracked surfaces, visible tracks and subtle sand and dust variations.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "park_dirt",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/park_dirt",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/park_dirt/park_dirt_diff_1k.jpg",
+      "original_sha256": "5c4b518f993c845b25a8d1a54b35b8657b85f93c21c54df7802f33b02771dcc1",
+      "derived_sha256": "b6e0ba5f088622231b253824d470aff1073dc061e262065a100e032c00d9f722",
+      "derived_file": "images/park_dirt.png",
+      "development_group": "dirt",
+      "publisher_name": "Park Dirt",
+      "publisher_tags": [
+        "sand",
+        "park",
+        "dirt",
+        "leaves",
+        "twigs",
+        "debris",
+        "seaside",
+        "ground",
+        "damp",
+        "pathway",
+        "autumn",
+        "nature"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "natural",
+        "terrain",
+        "sand"
+      ],
+      "publisher_description": "Free 8K texture of damp park dirt - compacted sandy soil with fine roughness, scattered autumn leaves, twigs, debris and moist shading.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "raked_dirt",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/raked_dirt",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raked_dirt/raked_dirt_diff_1k.jpg",
+      "original_sha256": "edc0d6b5d7532fc3e4db4086cd3612b7267ddfb3cc509c34793aa774964520a6",
+      "derived_sha256": "c037e346dabc47ac9c721122e493c931aabcd71135056753b881b506cba1cdea",
+      "derived_file": "images/raked_dirt.png",
+      "development_group": "dirt",
+      "publisher_name": "Raked Dirt",
+      "publisher_tags": [
+        "brown",
+        "nature",
+        "ground",
+        "sand",
+        "leaves",
+        "dirt",
+        "floor",
+        "dirty"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "natural",
+        "dirty",
+        "floor"
+      ],
+      "publisher_description": "Free 8K texture of raked brown dirt - compact sandy soil with fine rake grooves, scattered leaf debris and twigs, rough matte surface with subtle relief.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "stony_dirt_path",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/stony_dirt_path",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+      "original_sha256": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758",
+      "derived_sha256": "cf5745220f3fbc247c57ff35bf29f9d7d5684dc51b6ac3d08c054ae5c4966a7d",
+      "derived_file": "images/stony_dirt_path.png",
+      "development_group": "dirt",
+      "publisher_name": "Stony Dirt Path",
+      "publisher_tags": [
+        "brown",
+        "ground",
+        "leaves",
+        "rocks",
+        "stones",
+        "dirt",
+        "pathway",
+        "path",
+        "forest",
+        "nature",
+        "autumn",
+        "twigs",
+        "rock"
+      ],
+      "publisher_categories": [
+        "dirty",
+        "floor",
+        "outdoor",
+        "natural"
+      ],
+      "publisher_description": "Free 8K texture of a stony dirt path: compacted brown soil with scattered pebbles, small rocks, autumn leaf litter and twigs, coarse rough surface.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "brick_wall_005",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/brick_wall_005",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_005/brick_wall_005_diff_1k.jpg",
+      "original_sha256": "415017e21a9efc3ed5ab2a43a1c58855fadac8d4181c4bb84e4366a1cc0b687e",
+      "derived_sha256": "74a7ee871963ccc30816998c48dbb89d6f5b04242ea636db6960be76d7bedac9",
+      "derived_file": "images/brick_wall_005.png",
+      "development_group": "wall",
+      "publisher_name": "Brick Wall 005",
+      "publisher_tags": [
+        "rough",
+        "uneven",
+        "wall",
+        "chipped",
+        "damaged",
+        "concrete",
+        "brick",
+        "bricks"
+      ],
+      "publisher_categories": [
+        "man made",
+        "wall",
+        "brick"
+      ],
+      "publisher_description": "Free 8K brick wall texture showing rough, uneven, chipped red bricks with concrete mortar, weathered and flaking surfaces.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "brick_wall_09",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/brick_wall_09",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_09/brick_wall_09_diff_1k.jpg",
+      "original_sha256": "7d42d3c1de8cd5c37cae15644e733040e7165ec7ee961fc9a8656271409d6e4b",
+      "derived_sha256": "1d41c2e7e0df9d4a017d7bc1f8d28f1b3eb771480a066470fa9c85aaed64a17a",
+      "derived_file": "images/brick_wall_09.png",
+      "development_group": "wall",
+      "publisher_name": "Brick Wall 09",
+      "publisher_tags": [
+        "rough",
+        "wall",
+        "exterior",
+        "outdoor",
+        "brick",
+        "red brick",
+        "construction",
+        "building",
+        "structure"
+      ],
+      "publisher_categories": [
+        "wall",
+        "man made",
+        "brick"
+      ],
+      "publisher_description": "Free 16K texture of a red brick exterior wall with rough, weathered bricks, varied mortar joints, subtle dirt and surface pitting for authentic worn masonry.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "concrete_block_wall_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/concrete_block_wall_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_block_wall_02/concrete_block_wall_02_diff_1k.jpg",
+      "original_sha256": "2ba071579ec80dc0974e43c08e53eb57987472e1a3dd48e7fdd39e33ffb6e774",
+      "derived_sha256": "9facfb0536e03c6641fc248d8cff396f55e7908158375f6d0d3039b640ba164a",
+      "derived_file": "images/concrete_block_wall_02.png",
+      "development_group": "wall",
+      "publisher_name": "Concrete Block Wall 02",
+      "publisher_tags": [
+        "masonry",
+        "concrete",
+        "rough",
+        "coarse",
+        "exterior",
+        "blocks",
+        "outdoor",
+        "stonework",
+        "ancient walls"
+      ],
+      "publisher_categories": [
+        "wall",
+        "man made",
+        "concrete",
+        "plaster-concrete",
+        "dirty"
+      ],
+      "publisher_description": "Free 8K concrete block wall texture with rough, coarse, weathered surface and deep block joints - authentic exterior masonry for ancient stonework.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "red_sandstone_wall",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/red_sandstone_wall",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_wall/red_sandstone_wall_diff_1k.jpg",
+      "original_sha256": "0b4baed4fa6357aa61c498b5425f46ed771d112270dc54cb7a7343a52f33a6ff",
+      "derived_sha256": "bf237096fcf5c5fcade0fd6c939080f7add6248d46ff2b62c3e5628bcf93433e",
+      "derived_file": "images/red_sandstone_wall.png",
+      "development_group": "wall",
+      "publisher_name": "Red Sandstone Wall",
+      "publisher_tags": [
+        "rough",
+        "uneven",
+        "old",
+        "weathered",
+        "wall",
+        "worn",
+        "chipped",
+        "damaged",
+        "cracked",
+        "discolored",
+        "dirty",
+        "concrete",
+        "sandstone",
+        "crumbling",
+        "brown",
+        "dusty"
+      ],
+      "publisher_categories": [
+        "man made",
+        "wall",
+        "outdoor",
+        "dirty",
+        "sandstone"
+      ],
+      "publisher_description": "Free 8K texture of a weathered red sandstone wall: rough, uneven block faces with protruding mortar, chipped, cracked, discolored and dusty.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "dark_paneled_wood",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/dark_paneled_wood",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_paneled_wood/dark_paneled_wood_diff_1k.jpg",
+      "original_sha256": "9f734757dfed58ab5f38fe83faefed0fa885db8c2abe3921eb2c5744bdd21574",
+      "derived_sha256": "c67427bcd0c20da084cceabe43607e439bf51c377beea6adecb5dc7a661ff603",
+      "derived_file": "images/dark_paneled_wood.png",
+      "development_group": "wood",
+      "publisher_name": "Dark Paneled Wood",
+      "publisher_tags": [
+        "rough",
+        "wood",
+        "painted wood",
+        "lacquered",
+        "paneling",
+        "wood panel ",
+        "inlaid",
+        "door"
+      ],
+      "publisher_categories": [
+        "wood"
+      ],
+      "publisher_description": "Free 8K texture of dark paneled wood: deep brown with red undertones, recessed square panels with crisp bevels, fine grain and subtle sheen.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "oak_wood_planks",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/oak_wood_planks",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg",
+      "original_sha256": "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634",
+      "derived_sha256": "ed69fe10d62650945e572b67bac238ef4866b4fec05c74a6dda71ee4311904be",
+      "derived_file": "images/oak_wood_planks.png",
+      "development_group": "wood",
+      "publisher_name": "Oak Wood Planks",
+      "publisher_tags": [
+        "wood",
+        "planks",
+        "oak",
+        "wooden floor",
+        "wooden flooring ",
+        "wooden planks",
+        "varnished",
+        "timber",
+        "plank",
+        "coated"
+      ],
+      "publisher_categories": [
+        "wood"
+      ],
+      "publisher_description": "Free 8K texture of varnished oak wood planks with warm grain, subtle gloss and seamless joins - ideal for realistic wooden flooring, furniture, and interior scenes.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "plywood",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/plywood",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_diff_1k.jpg",
+      "original_sha256": "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8",
+      "derived_sha256": "6395af3b9c392898402741a1591fc5bec931cf216abdfad9ea309bb550464955",
+      "derived_file": "images/plywood.png",
+      "development_group": "wood",
+      "publisher_name": "Plywood",
+      "publisher_tags": [
+        "clean",
+        "even",
+        "smooth",
+        "flat",
+        "continuous",
+        "consistent"
+      ],
+      "publisher_categories": [
+        "wood",
+        "clean",
+        "man made",
+        "natural",
+        "raw wood"
+      ],
+      "publisher_description": "Free 8K plywood texture, light warm-brown with smooth, even, continuous linear grain and a flat, low-sheen raw wood surface.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "rough_wood",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/rough_wood",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg",
+      "original_sha256": "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98",
+      "derived_sha256": "bdbd358236c400ccc33a712f27020de14658ce0618617e6936dd2f9ce91fb09f",
+      "derived_file": "images/rough_wood.png",
+      "development_group": "wood",
+      "publisher_name": "Rough Wood",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "old",
+        "uneven",
+        "aged",
+        "cracked",
+        "natural grain",
+        "natural wood",
+        "natural",
+        "timber"
+      ],
+      "publisher_categories": [
+        "wood",
+        "natural",
+        "outdoor"
+      ],
+      "publisher_description": "Free 8K rough wood texture showing weathered, cracked timber with deep, uneven grain, aged surface and natural outdoor wear.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "box_profile_metal_sheet",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/box_profile_metal_sheet",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/box_profile_metal_sheet/box_profile_metal_sheet_diff_1k.jpg",
+      "original_sha256": "c2c3643bb2e07554f805f56525ec2ffbc23117be95e324af46ac98f56fa7961f",
+      "derived_sha256": "94199c3154c5b83b23c05c44ea3c4dc126c24b7907e8cf5744d10a70fbf0ef5b",
+      "derived_file": "images/box_profile_metal_sheet.png",
+      "development_group": "metal",
+      "publisher_name": "Box Profile Metal Sheet",
+      "publisher_tags": [
+        "sheet",
+        "metal sheet",
+        "box profile",
+        "industrial",
+        "corrugated",
+        "steel",
+        "red",
+        "roofing material",
+        "metal roofing sheet",
+        "galvanized steel",
+        "corrugated iron"
+      ],
+      "publisher_categories": [
+        "wall",
+        "outdoor",
+        "roofing"
+      ],
+      "publisher_description": "Free 16K metal texture: red box-profile corrugated steel with painted, slightly weathered finish, visible screws, subtle scratches, dents and a soft reflective sheen.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "metal_plate_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/metal_plate_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate_02/metal_plate_02_diff_1k.jpg",
+      "original_sha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c",
+      "derived_sha256": "603fd1c52a9a6ae3723ffed3f77e9abf65a3d34409c5b5405f2f95bf1d9653c3",
+      "derived_file": "images/metal_plate_02.png",
+      "development_group": "metal",
+      "publisher_name": "Metal Plate 02",
+      "publisher_tags": [
+        "worn",
+        "metal sheet",
+        "corroded metal sheet",
+        "metal sheet ",
+        "steel sheeting",
+        "rusted",
+        "rusty",
+        "iron",
+        "industrial",
+        "grunge",
+        "oxidized metal",
+        "steel",
+        "rust",
+        "metallic",
+        "sheet",
+        "metal",
+        "corroded"
+      ],
+      "publisher_categories": [
+        "man made",
+        "metal"
+      ],
+      "publisher_description": "Free 8K texture: worn, corroded steel plate with rusty, oxidized iron surfaces, scraped paint, subtle metallic sheen and industrial grunge details.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "rusty_metal_grid",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/rusty_metal_grid",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_grid/rusty_metal_grid_diff_1k.jpg",
+      "original_sha256": "c98f16ed7a712922c80f5cf1c385eb3188c155b187256e531f6146d6a535f779",
+      "derived_sha256": "e2de8702f53d4e0bd0accbda5b679a37a57b42c8f590b9d5b3155605cf940bb9",
+      "derived_file": "images/rusty_metal_grid.png",
+      "development_group": "metal",
+      "publisher_name": "Rusty Metal Grid",
+      "publisher_tags": [
+        "rusted",
+        "metal sheet",
+        "metal",
+        "painted",
+        "rusty",
+        "rust",
+        "corroded metal sheet",
+        "rusty metal",
+        "grunge",
+        "corrosion",
+        "scratched",
+        "steel sheeting",
+        "metal sheet ",
+        "corroded surface"
+      ],
+      "publisher_categories": [
+        "wall",
+        "metal"
+      ],
+      "publisher_description": "Free 16K rusty metal grid texture: painted steel panels with faded turquoise paint, heavy rust streaks, scratches, pitting and corroded ribs.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "rusty_metal_shutter",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/rusty_metal_shutter",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_shutter/rusty_metal_shutter_diff_1k.jpg",
+      "original_sha256": "979b0f9db0194b6f1588492ade6627be4f86f8807c6593679ca1eb1d604622f4",
+      "derived_sha256": "5f1d8bec009f10a73d16a94f6a1afb2474f04d068f31dd9df08633a6c802ea1d",
+      "derived_file": "images/rusty_metal_shutter.png",
+      "development_group": "metal",
+      "publisher_name": "Rusty Metal Shutter",
+      "publisher_tags": [
+        "weathered",
+        "rusted",
+        "metal shutter",
+        "corrugated iron",
+        "corrosion",
+        "painted",
+        "horizontal ridges",
+        "corroded metal sheet",
+        "metal",
+        "steel sheeting",
+        "oxidized metal",
+        "shutter"
+      ],
+      "publisher_categories": [
+        "metal",
+        "outdoor"
+      ],
+      "publisher_description": "Texture of a painted corrugated metal shutter with horizontal ridges, chipped paint, surface pitting and rusty oxidation across weathered steel.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "dark_rock_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/dark_rock_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock_02/dark_rock_02_diff_1k.jpg",
+      "original_sha256": "09cf66947bfe49fa1278ff341159063a43d96aae0bdf9f21536ff94feddef322",
+      "derived_sha256": "7396de849653a36d6e3092490a75c9ee67fa6b186e9c29f7197828515b3b73f7",
+      "derived_file": "images/dark_rock_02.png",
+      "development_group": "stone",
+      "publisher_name": "Dark Rock 02",
+      "publisher_tags": [
+        "rough",
+        "rock face",
+        "rock",
+        "weathered",
+        "fractured",
+        "stratified",
+        "craggy",
+        "striated",
+        "fissured",
+        "geological",
+        "veined",
+        "weathered rock",
+        "rock formation",
+        "striations",
+        "exposed rock"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "natural",
+        "rock"
+      ],
+      "publisher_description": "Free 8K texture of dark stratified rock with sharp fractures, deep crevices and layered plates. Matte, weathered stone with subtle earthy brown tones.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "mossy_rock",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/mossy_rock",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+      "original_sha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540",
+      "derived_sha256": "934de12e38eac182ab95e7178559a590a4cdeeca92883e2dedfed58364e6d0dc",
+      "derived_file": "images/mossy_rock.png",
+      "development_group": "stone",
+      "publisher_name": "Mossy Rock",
+      "publisher_tags": [
+        "rough",
+        "moss",
+        "rock face",
+        "cracked",
+        "lichen",
+        "striations",
+        "striated",
+        "mosscovered",
+        "mossy",
+        "uneven",
+        "rock"
+      ],
+      "publisher_categories": [
+        "rock",
+        "natural",
+        "outdoor",
+        "terrain"
+      ],
+      "publisher_description": "Free 8K texture of weathered, striated rock with uneven, cracked surfaces, mottled lichen and green moss patches, and detailed rough stone grain.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "marble_rock_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/marble_rock_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_rock_02/marble_rock_02_diff_1k.jpg",
+      "original_sha256": "2fa423b561fd6ce3782deb61de2c727821a128c2f5bdad552cba827cbe31c6d9",
+      "derived_sha256": "5ad01fda049baa97fa76859f037ecc43f9a9434cd8ff2b685f75030d3c4d3f3b",
+      "derived_file": "images/marble_rock_02.png",
+      "development_group": "stone",
+      "publisher_name": "Marble Rock 02",
+      "publisher_tags": [
+        "uneven",
+        "rock",
+        "cracked",
+        "weathered",
+        "marble",
+        "craggy",
+        "stone",
+        "rock face",
+        "chipped",
+        "striated",
+        "rugged",
+        "fissured",
+        "rock formation",
+        "veined"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "natural",
+        "rock"
+      ],
+      "publisher_description": "Free 8K texture of weathered beige marble rock with craggy fractures, fine veins, and uneven matte surface, subtle color variation and chipped details.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "rock_boulder_cracked",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/rock_boulder_cracked",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg",
+      "original_sha256": "e88c9e50109c7f610bc380a00b9bdac5954c392bb02134dedeea3358da57276a",
+      "derived_sha256": "82f46eb5a2cfa5da7036bad36f557209ec56ba6b5bf93471b460f1ba637bb60d",
+      "derived_file": "images/rock_boulder_cracked.png",
+      "development_group": "stone",
+      "publisher_name": "Rock Boulder Cracked",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "rock face",
+        "rock",
+        "orange",
+        "cliff",
+        "cave",
+        "stone",
+        "uneven",
+        "eroded"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "terrain",
+        "rock",
+        "natural"
+      ],
+      "publisher_description": "Free 8K texture of a cracked orange boulder: rough, weathered stone with deep fissures, uneven eroded faces and subtle mineral staining.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "denim_fabric_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/denim_fabric_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denim_fabric_03/denim_fabric_03_diff_1k.jpg",
+      "original_sha256": "4a1d34077a5c999f590a31a056be5f70edac19f254b6d970e41942b335788575",
+      "derived_sha256": "f435fffa8706afc8e434f2f9dc732609df022ae2f82e8b5c08a816e71a430a67",
+      "derived_file": "images/denim_fabric_03.png",
+      "development_group": "fabric",
+      "publisher_name": "Denim Fabric 03",
+      "publisher_tags": [
+        "jeans",
+        "light",
+        "blue",
+        "denim",
+        "twill",
+        "matte",
+        "durable",
+        "textile",
+        "weave"
+      ],
+      "publisher_categories": [
+        "fabric",
+        "denim"
+      ],
+      "publisher_description": "Free PBR denim fabric: light blue twill with subtle weave, matte, durable surface ideal for jeans, apparel, and hard-wearing textile materials.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "fabric_leather_01",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/fabric_leather_01",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_leather_01/fabric_leather_01_diff_1k.jpg",
+      "original_sha256": "19d8935e5f9ece35b422290b1a0333cc438fabab88990d8217ee37408bc33c64",
+      "derived_sha256": "cd14601c55c4f2d37a0b8713d7b5a9cf7905e4a9d6cc8eafaa17faf275aa06cd",
+      "derived_file": "images/fabric_leather_01.png",
+      "development_group": "fabric",
+      "publisher_name": "Fabric Leather 01",
+      "publisher_tags": [
+        "leather",
+        "couch",
+        "seat",
+        "chair",
+        "wrinkled",
+        "aged",
+        "vintage",
+        "textile ",
+        "creased",
+        "stitched",
+        "upholstery"
+      ],
+      "publisher_categories": [
+        "fabric",
+        "leather"
+      ],
+      "publisher_description": "Free 8K texture: aged chestnut leather upholstery with fine grain, visible stitching, creased and wrinkled surface, worn edges, and a soft satin sheen.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "quatrefoil_jacquard_fabric",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/quatrefoil_jacquard_fabric/quatrefoil_jacquard_fabric_diff_1k.jpg",
+      "original_sha256": "674e9d4c2c116099b79ab364eb04e2101031745f2eb27e4a9e198a81e31c8cd7",
+      "derived_sha256": "a9e661b15be95d71bda8d78fabb596232511f136fd6873b774abdb08efabc829",
+      "derived_file": "images/quatrefoil_jacquard_fabric.png",
+      "development_group": "fabric",
+      "publisher_name": "Quatrefoil Jacquard Fabric",
+      "publisher_tags": [
+        "red",
+        "patterned",
+        "floral",
+        "jacquard",
+        "quatrefoil pattern",
+        "red fabric",
+        "burgundy",
+        "material",
+        "fabric",
+        "woven",
+        "brocade",
+        "damask",
+        "matelasse",
+        "complex weave"
+      ],
+      "publisher_categories": [
+        "fabric",
+        "jacquard"
+      ],
+      "publisher_description": "Free 8K material - burgundy jacquard fabric with woven quatrefoil brocade pattern, subtle sheen, raised weave; ideal for upholstery, drapery and interiors.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "brushed_concrete_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/brushed_concrete_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete_03/brushed_concrete_03_diff_1k.jpg",
+      "original_sha256": "1b76a9867b410e295e5df09fe2b667a9280ac1145bf4b66e96015594421fc6a0",
+      "derived_sha256": "22d499a275938403caef33be5d1834579d518d3022d506d0cd67f396e10ba128",
+      "derived_file": "images/brushed_concrete_03.png",
+      "development_group": "concrete",
+      "publisher_name": "Brushed Concrete 03",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "dirty",
+        "dry",
+        "worn",
+        "scratched",
+        "brown",
+        "concrete",
+        "chipped"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "man made",
+        "floor",
+        "plaster-concrete",
+        "concrete"
+      ],
+      "publisher_description": "Free 8K texture of brown brushed concrete with a rough, weathered, dry surface - horizontal brush lines, scratches, chips and gritty, worn detail.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "concrete_floor_03",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/concrete_floor_03",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_03/concrete_floor_03_diff_1k.jpg",
+      "original_sha256": "6403524d194100d80e3040435b953ddf44e90069bd404cfb116204dec3c35df7",
+      "derived_sha256": "9407332807b00f4fbcf07ed49afa29cf6c6bdd21cf012213698cad85b33d2440",
+      "derived_file": "images/concrete_floor_03.png",
+      "development_group": "concrete",
+      "publisher_name": "Concrete Floor 03",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "concrete",
+        "cement",
+        "scratched",
+        "cemented floor",
+        "exterior",
+        "gritty",
+        "grey",
+        "outdoor",
+        "pavement",
+        "coarse"
+      ],
+      "publisher_categories": [
+        "man made",
+        "floor",
+        "outdoor"
+      ],
+      "publisher_description": "Free 16K texture of rough, weathered concrete floor - coarse, gritty surface with scratches and exposed aggregate in grey-brown outdoor tones.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "concrete_floor_painted",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/concrete_floor_painted",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg",
+      "original_sha256": "f99ff99ed191e924d3bcbf4f345bb9973467ae18dceddee34bc013f01702c358",
+      "derived_sha256": "d8afc51628004d69f9a7ad8a4fd6cdcb53b11df198c64085606286f2a33fe527",
+      "derived_file": "images/concrete_floor_painted.png",
+      "development_group": "concrete",
+      "publisher_name": "Concrete Floor Painted",
+      "publisher_tags": [
+        "painted",
+        "rough",
+        "textured",
+        "urban",
+        "worn",
+        "weathered"
+      ],
+      "publisher_categories": [
+        "concrete",
+        "outdoor",
+        "wall",
+        "floor",
+        "plaster-concrete",
+        "dirty",
+        "plaster",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture: weathered painted concrete floor, rough and chipped dark paint revealing brown concrete; gritty, scuffed urban surface.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "concrete_layers",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/concrete_layers",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_layers/concrete_layers_diff_1k.jpg",
+      "original_sha256": "f9674124394533b6e8284facdfaef396ac3ba7b648a72da0aa2304d46037ff2b",
+      "derived_sha256": "8626b135676cf5e79073fe0e86f078eb56770aaec952e9d9409a719a7b459d98",
+      "derived_file": "images/concrete_layers.png",
+      "development_group": "concrete",
+      "publisher_name": "Concrete Layers",
+      "publisher_tags": [
+        "rough",
+        "old",
+        "concrete",
+        "cracked",
+        "chipped",
+        "cement",
+        "cracked cement",
+        "worn",
+        "scratched",
+        "wall",
+        "weathered",
+        "exterior",
+        "coarse"
+      ],
+      "publisher_categories": [
+        "wall",
+        "plaster-concrete",
+        "outdoor"
+      ],
+      "publisher_description": "Free 16K texture of old, layered concrete with coarse formwork lines, chipped edges, fine cracks, scratches and subtle water stains.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "clay_roof_tiles_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/clay_roof_tiles_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg",
+      "original_sha256": "227a062b38b170e02c27eaa513dae45dc8bc893a62cbd8d0c08e2c32b381fc25",
+      "derived_sha256": "d7431f72ce5021dfb5b8a706552255b18f76265079ed3bdf81149a6dc469897a",
+      "derived_file": "images/clay_roof_tiles_02.png",
+      "development_group": "roof",
+      "publisher_name": "Clay Roof Tiles 02",
+      "publisher_tags": [
+        "weathered",
+        "old",
+        "interlocking",
+        "roof",
+        "roofing",
+        "tile roofing",
+        "clay",
+        "clay tiles",
+        "traditional",
+        "traditional roofing ",
+        "overlapping tiles"
+      ],
+      "publisher_categories": [
+        "man made",
+        "roofing",
+        "outdoor"
+      ],
+      "publisher_description": "Free 8K texture of weathered interlocking clay roof tiles with overlapping terracotta shingles, rough worn surface, dirt stains and subtle moss.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "grey_roof_tiles_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/grey_roof_tiles_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_diff_1k.jpg",
+      "original_sha256": "3f001b2f07b5b1f4f8475187ed8fde2699319b15dfcf72ea4741570679560fe7",
+      "derived_sha256": "eee0aef68c19269c1c5c8f9e13eb232f190f8c71319a8e7e10cf194c92c5f9e9",
+      "derived_file": "images/grey_roof_tiles_02.png",
+      "development_group": "roof",
+      "publisher_name": "Grey Roof Tiles 02",
+      "publisher_tags": [
+        "slates",
+        "moss",
+        "tiles",
+        "cottage",
+        "roofing material",
+        "lichen",
+        "housing material",
+        "gray",
+        "traditional roof tiles",
+        "tiled roofing",
+        "gray roof",
+        "storm clips "
+      ],
+      "publisher_categories": [
+        "roofing",
+        "outdoor",
+        "man made",
+        "clean"
+      ],
+      "publisher_description": "Free 8K texture of weathered grey slate roof tiles with moss and lichen in seams, chipped rough surfaces and subtle storm clips and fastening details.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "reed_roof_04",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/reed_roof_04",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/reed_roof_04/reed_roof_04_diff_1k.jpg",
+      "original_sha256": "3f779402c569424200b5898114dd9daa85505bce296044254d595b9e4afe7584",
+      "derived_sha256": "0585557e02c8e787f59bc881503b54ff4ada51b2dbe31a895642ab1ed7abbaef",
+      "derived_file": "images/reed_roof_04.png",
+      "development_group": "roof",
+      "publisher_name": "Reed Roof 04",
+      "publisher_tags": [
+        "reed",
+        "rough",
+        "village",
+        "thatch",
+        "hay",
+        "straw",
+        "hut",
+        "medieval"
+      ],
+      "publisher_categories": [
+        "roofing",
+        "outdoor",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture of weathered reed thatch - dense, rough straw bundles with fibrous surface, muted brown tones and subtle mossy highlights.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "roof_slates_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/roof_slates_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_diff_1k.jpg",
+      "original_sha256": "de3d2729ab385c5f7dd7106d3b435c737f6d2c3ea8883cea37de53cec2a34867",
+      "derived_sha256": "0b8201d6b60cf66589bf5aa5831562de52c46567229b8d60dc70cc55753c333b",
+      "derived_file": "images/roof_slates_02.png",
+      "development_group": "roof",
+      "publisher_name": "Roof Slates 02",
+      "publisher_tags": [
+        "slates",
+        "uneven",
+        "old",
+        "tiles",
+        "weathered",
+        "discolored",
+        "slate roofing",
+        "slate",
+        "roofing material",
+        "roof",
+        "roofing",
+        "tile roofing",
+        "housing material",
+        "flat tiles"
+      ],
+      "publisher_categories": [
+        "roofing",
+        "man made",
+        "outdoor"
+      ],
+      "publisher_description": "Free 8K texture of a weathered slate roof: uneven overlapping flat tiles, rough chipped edges, subtle discoloration and moss staining across gray-brown surfaces.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "blue_floor_tiles_01",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg",
+      "original_sha256": "aed68dd650f97d0f98220e40524dceac34cc259f712f224f099365f643610b58",
+      "derived_sha256": "2389381d5b72bb11fc381268bfe8671f3829029737c1d02e9c6369d19b7d7703",
+      "derived_file": "images/blue_floor_tiles_01.png",
+      "development_group": "tile",
+      "publisher_name": "Blue Floor Tiles 01",
+      "publisher_tags": [
+        "floor",
+        "moss",
+        "damp",
+        "wet",
+        "bright",
+        "walkway",
+        "pavement"
+      ],
+      "publisher_categories": [
+        "floor",
+        "man made",
+        "outdoor",
+        "dirty",
+        "brick"
+      ],
+      "publisher_description": "Free 8K texture of weathered blue-gray brick floor tiles with damp sheen, dirt and moss-filled joints, showing worn edges and subtle surface variation.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "floor_tiles_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/floor_tiles_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floor_tiles_02/floor_tiles_02_diff_1k.jpg",
+      "original_sha256": "05988d474ecb1f9cd48e65d978db88212252ef8b5af8ed3833395c1f86b2b469",
+      "derived_sha256": "55025d9272f2aa4966f5c060f9d795932e37254525ae10f8f976f0680cafb755",
+      "derived_file": "images/floor_tiles_02.png",
+      "development_group": "tile",
+      "publisher_name": "Floor Tiles 02",
+      "publisher_tags": [
+        "marble",
+        "floor",
+        "square tiles",
+        "smooth surface",
+        "stone",
+        "wall",
+        "dirty",
+        "uneven",
+        "marble blocks"
+      ],
+      "publisher_categories": [
+        "floor",
+        "wall",
+        "outdoor",
+        "indoor",
+        "clean",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture: warm beige marble floor tiles with smooth yet slightly uneven square blocks, subtle veining, dirt speckles and worn grout lines.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "floor_tiles_06",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/floor_tiles_06",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/floor_tiles_06/floor_tiles_06_diff_1k.jpg",
+      "original_sha256": "ac159ca6072e30dd9d5c65e2d6eae7bb55a7dc9f06e6d141e9119390563511c2",
+      "derived_sha256": "2fc5da78a6e5d4a99566a630d209fb34d55997545454a5a503b46759a1000719",
+      "derived_file": "images/floor_tiles_06.png",
+      "development_group": "tile",
+      "publisher_name": "Floor Tiles 06",
+      "publisher_tags": [
+        "marble",
+        "tiles",
+        "checkerboard",
+        "checkered",
+        "floor",
+        "tiled",
+        "square tiles",
+        "dirty"
+      ],
+      "publisher_categories": [
+        "floor",
+        "indoor",
+        "clean",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture of checkered marble floor tiles - alternating brown and beige squares with subtle veining, thin grout lines, light wear, scuffs and low gloss.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "granite_tile_02",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/granite_tile_02",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_02/granite_tile_02_diff_1k.jpg",
+      "original_sha256": "e1cfc5e6de6282f677cbffa736db8e56ea0983464599659164666d7900db7137",
+      "derived_sha256": "70696dcc9c549e57aa1ea37d9bc8400a2d9244ef1e0fb30add1dc0faeb9c1423",
+      "derived_file": "images/granite_tile_02.png",
+      "development_group": "tile",
+      "publisher_name": "Granite Tile 02",
+      "publisher_tags": [
+        "home decor",
+        "tiled",
+        "decorative tiles",
+        "grid",
+        "interior",
+        "square tiles",
+        "stone tile",
+        "flooring",
+        "decor",
+        "multicoloured",
+        "rectangular",
+        "modern design",
+        "luxury"
+      ],
+      "publisher_categories": [
+        "floor",
+        "man made"
+      ],
+      "publisher_description": "Free 8K texture of multicolored granite tiles: warm brown square stone tiles with dark slate grid and subtle rough stone surface, crisp grout lines and low sheen.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "bicolour_gravel",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/bicolour_gravel",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bicolour_gravel/bicolour_gravel_diff_1k.jpg",
+      "original_sha256": "95301f134ad5dcc51442d23f901220743bba63d17e306b5c4131668d4d87d82f",
+      "derived_sha256": "4ea195a47213f5e4880bf3e2ef02db7dd68069b249f1fa8bc2731b3844a5154d",
+      "derived_file": "images/bicolour_gravel.png",
+      "development_group": "gravel",
+      "publisher_name": "Bicolour Gravel",
+      "publisher_tags": [
+        "gravel",
+        "gravelly",
+        "driveway gravel",
+        "driveway stones",
+        "driveway",
+        "garden walkway",
+        "stones",
+        "garden path gravel"
+      ],
+      "publisher_categories": [
+        "floor",
+        "gravel"
+      ],
+      "publisher_description": "Free 8K texture, compact bicolour gravel of dark grey and beige pebbles, fine granular surface, tight packing, matte finish with subtle tonal variation.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "coral_gravel",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/coral_gravel",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coral_gravel/coral_gravel_diff_1k.jpg",
+      "original_sha256": "c0516fa92509a2493034bbf2016fbb5ce674f58d529d3ea321181e42951aecf7",
+      "derived_sha256": "fb40171d3037e949b0566a042772cb2d9f72428cf3510f81eaff2ed400cf0305",
+      "derived_file": "images/coral_gravel.png",
+      "development_group": "gravel",
+      "publisher_name": "Coral Gravel",
+      "publisher_tags": [
+        "gravel",
+        "coral",
+        "ground",
+        "stones",
+        "costal"
+      ],
+      "publisher_categories": [
+        "terrain",
+        "outdoor",
+        "rock",
+        "natural"
+      ],
+      "publisher_description": "Free 8K gravel texture showing brown sandy ground with small stones and bleached coral-like patches; rough, porous coastal rock surface.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "gravel_ground_01",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/gravel_ground_01",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_ground_01/gravel_ground_01_diff_1k.jpg",
+      "original_sha256": "c3a12b0e3a9399913158dd5cfa1d67ede066970acd1f99e5b89969ac13f89089",
+      "derived_sha256": "7c9a4057aaae3a5c41a6d4578e290c0f44a1dc3e68ec75b2a13d656a4f68853d",
+      "derived_file": "images/gravel_ground_01.png",
+      "development_group": "gravel",
+      "publisher_name": "Gravel Ground 01",
+      "publisher_tags": [
+        "gravel",
+        "pathway",
+        "path",
+        "stones",
+        "ground",
+        "sidewalk",
+        "rural",
+        "farm"
+      ],
+      "publisher_categories": [
+        "terrain",
+        "outdoor",
+        "natural"
+      ],
+      "publisher_description": "Free 8K texture of compacted gravel and sandy soil with small stones, dusty warm browns, coarse granular surface and subtle displacement.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "sandy_gravel",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/sandy_gravel",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandy_gravel/sandy_gravel_diff_1k.jpg",
+      "original_sha256": "38829e669dc246e86b7ce94c4141485709988450b13f82cfc4bc6067dd69ed48",
+      "derived_sha256": "1e72e9f7727035eec1f75e578e01ee3b8bdfc34082a439da0047976f1752e4cf",
+      "derived_file": "images/sandy_gravel.png",
+      "development_group": "gravel",
+      "publisher_name": "Sandy Gravel",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "stones",
+        "sand",
+        "sandy",
+        "gravel",
+        "gravelly ground",
+        "gravelly texture",
+        "gravelly",
+        "gritty",
+        "coarse"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "sand",
+        "gravel"
+      ],
+      "publisher_description": "Free 8K sandy gravel texture with coarse, gritty surface - weathered tan stones and compacted sand showing subtle roughness and fine stone detail.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "bark_bluegum",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/bark_bluegum",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_bluegum/bark_bluegum_diff_1k.jpg",
+      "original_sha256": "26f79ef77b10520a29f003930dd7c371ad1533097b64bc5d5b219266e2f6edad",
+      "derived_sha256": "3a4cc3b71d380b34f64edd946498ab966205351c251236c81c66fb5a90de146e",
+      "derived_file": "images/bark_bluegum.png",
+      "development_group": "bark",
+      "publisher_name": "Bark Blue gum",
+      "publisher_tags": [
+        "bark",
+        "tree",
+        "tree bark",
+        "tree bark texture",
+        "tree trunk",
+        "nature",
+        "outdoor",
+        "bluegum",
+        "organic",
+        "environment",
+        "forest"
+      ],
+      "publisher_categories": [
+        "bark",
+        "natural"
+      ],
+      "publisher_description": "Free 8K texture of blue gum bark, featuring smooth peeling plates, mottled brown-grey tones, subtle lichen spots and shallow fissures with organic roughness.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "chinese_cedar_bark",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/chinese_cedar_bark",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/chinese_cedar_bark/chinese_cedar_bark_diff_1k.jpg",
+      "original_sha256": "53e388eda1394bcb322d5c36f4fceeee23fd6888245a59bbd229d0319f4646cd",
+      "derived_sha256": "91243c581e1354c5ce67664912fa9202059129b1761abd8572b7207e740980bb",
+      "derived_file": "images/chinese_cedar_bark.png",
+      "development_group": "bark",
+      "publisher_name": "Chinese Cedar Bark",
+      "publisher_tags": [
+        "rough",
+        "tree",
+        "tree bark",
+        "tree trunk",
+        "nature",
+        "trunk",
+        "bark texture",
+        "cedar bark",
+        "chinese cedar"
+      ],
+      "publisher_categories": [
+        "natural",
+        "bark"
+      ],
+      "publisher_description": "Free 8K texture of Chinese cedar bark with rough, fibrous vertical ridges, deep grooves and knots; dark reddish-brown, weathered surface with subtle matte highlights.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "palm_tree_bark",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/palm_tree_bark",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/palm_tree_bark/palm_tree_bark_diff_1k.jpg",
+      "original_sha256": "38da1d987ea88af120cedd66ad7d2f26ea3351d23c061e7d22bebc37ed22d9ef",
+      "derived_sha256": "714f00db96793e393473b01e8a57a67ca466d4c1804958ca94fb37321e38b59c",
+      "derived_file": "images/palm_tree_bark.png",
+      "development_group": "bark",
+      "publisher_name": "Palm Tree Bark",
+      "publisher_tags": [
+        "seaside",
+        "palm",
+        "tree",
+        "bark",
+        "damaged",
+        "forest",
+        "tropical",
+        "nature"
+      ],
+      "publisher_categories": [
+        "outdoor",
+        "bark",
+        "wood",
+        "natural"
+      ],
+      "publisher_description": "Free, 16K palm tree bark texture with sun-bleached, fibrous surface, horizontal banding, scratches, scuffs, small holes and a weathered, rough wood appearance.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    },
+    {
+      "asset": "pine_bark",
+      "source": "Poly Haven",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "asset_url": "https://polyhaven.com/a/pine_bark",
+      "original_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg",
+      "original_sha256": "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab",
+      "derived_sha256": "ad32eb1b4eff4c065a79b30a59609c379d66161cf07aeffbdbf4ae9453b9090f",
+      "derived_file": "images/pine_bark.png",
+      "development_group": "bark",
+      "publisher_name": "Pine Bark",
+      "publisher_tags": [
+        "rough",
+        "weathered",
+        "bark",
+        "tree",
+        "tree bark",
+        "pine",
+        "organic"
+      ],
+      "publisher_categories": [
+        "natural",
+        "bark",
+        "collection: pine_forest",
+        "wood"
+      ],
+      "publisher_description": "Free 8K pine bark texture with rough, weathered, flaky reddish-brown plates and deep dark fissures, offering a coarse, organic, highly detailed surface.",
+      "annotation_status": "publisher metadata; visual review pending",
+      "split": "expanded_development"
+    }
+  ],
+  "holdout_scores": {
+    "concrete": {
+      "text": {
+        "auc": 0.79,
+        "ap": 0.441
+      },
+      "old_reference": {
+        "auc": 0.585,
+        "ap": 0.128
+      },
+      "expanded_reference": {
+        "auc": 0.619,
+        "ap": 0.135
+      },
+      "old_fusion": {
+        "auc": 0.702,
+        "ap": 0.199
+      },
+      "expanded_fusion": {
+        "auc": 0.713,
+        "ap": 0.246
+      }
+    },
+    "dirt": {
+      "text": {
+        "auc": 0.835,
+        "ap": 0.434
+      },
+      "old_reference": {
+        "auc": 0.852,
+        "ap": 0.517
+      },
+      "expanded_reference": {
+        "auc": 0.858,
+        "ap": 0.514
+      },
+      "old_fusion": {
+        "auc": 0.866,
+        "ap": 0.535
+      },
+      "expanded_fusion": {
+        "auc": 0.872,
+        "ap": 0.428
+      }
+    },
+    "fabric": {
+      "text": {
+        "auc": 0.926,
+        "ap": 0.569
+      },
+      "old_reference": {
+        "auc": 0.511,
+        "ap": 0.135
+      },
+      "expanded_reference": {
+        "auc": 0.568,
+        "ap": 0.208
+      },
+      "old_fusion": {
+        "auc": 0.761,
+        "ap": 0.2
+      },
+      "expanded_fusion": {
+        "auc": 0.798,
+        "ap": 0.339
+      }
+    },
+    "grass": {
+      "text": {
+        "auc": 0.994,
+        "ap": 0.95
+      },
+      "old_reference": {
+        "auc": 0.915,
+        "ap": 0.526
+      },
+      "expanded_reference": {
+        "auc": 0.915,
+        "ap": 0.526
+      },
+      "old_fusion": {
+        "auc": 0.994,
+        "ap": 0.887
+      },
+      "expanded_fusion": {
+        "auc": 0.994,
+        "ap": 0.887
+      }
+    },
+    "metal": {
+      "text": {
+        "auc": 0.96,
+        "ap": 0.668
+      },
+      "old_reference": {
+        "auc": 0.602,
+        "ap": 0.336
+      },
+      "expanded_reference": {
+        "auc": 0.619,
+        "ap": 0.338
+      },
+      "old_fusion": {
+        "auc": 0.827,
+        "ap": 0.3
+      },
+      "expanded_fusion": {
+        "auc": 0.827,
+        "ap": 0.418
+      }
+    },
+    "road": {
+      "text": {
+        "auc": 0.551,
+        "ap": 0.108
+      },
+      "old_reference": {
+        "auc": 0.869,
+        "ap": 0.367
+      },
+      "expanded_reference": {
+        "auc": 0.869,
+        "ap": 0.35
+      },
+      "old_fusion": {
+        "auc": 0.784,
+        "ap": 0.2
+      },
+      "expanded_fusion": {
+        "auc": 0.784,
+        "ap": 0.2
+      }
+    },
+    "roof": {
+      "text": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "old_reference": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "expanded_reference": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "old_fusion": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "expanded_fusion": {
+        "auc": 0.989,
+        "ap": 0.917
+      }
+    },
+    "sand": {
+      "text": {
+        "auc": 0.892,
+        "ap": 0.385
+      },
+      "old_reference": {
+        "auc": 0.898,
+        "ap": 0.367
+      },
+      "expanded_reference": {
+        "auc": 0.909,
+        "ap": 0.406
+      },
+      "old_fusion": {
+        "auc": 0.929,
+        "ap": 0.457
+      },
+      "expanded_fusion": {
+        "auc": 0.932,
+        "ap": 0.593
+      }
+    },
+    "sidewalk": {
+      "text": {
+        "auc": 0.585,
+        "ap": 0.118
+      },
+      "old_reference": {
+        "auc": 0.966,
+        "ap": 0.768
+      },
+      "expanded_reference": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "old_fusion": {
+        "auc": 0.824,
+        "ap": 0.254
+      },
+      "expanded_fusion": {
+        "auc": 0.861,
+        "ap": 0.412
+      }
+    },
+    "stone": {
+      "text": {
+        "auc": 0.869,
+        "ap": 0.616
+      },
+      "old_reference": {
+        "auc": 0.688,
+        "ap": 0.164
+      },
+      "expanded_reference": {
+        "auc": 0.682,
+        "ap": 0.159
+      },
+      "old_fusion": {
+        "auc": 0.807,
+        "ap": 0.303
+      },
+      "expanded_fusion": {
+        "auc": 0.798,
+        "ap": 0.239
+      }
+    },
+    "wall": {
+      "text": {
+        "auc": 0.784,
+        "ap": 0.527
+      },
+      "old_reference": {
+        "auc": 0.682,
+        "ap": 0.269
+      },
+      "expanded_reference": {
+        "auc": 0.699,
+        "ap": 0.315
+      },
+      "old_fusion": {
+        "auc": 0.747,
+        "ap": 0.392
+      },
+      "expanded_fusion": {
+        "auc": 0.75,
+        "ap": 0.4
+      }
+    },
+    "wood": {
+      "text": {
+        "auc": 1.0,
+        "ap": 1.0
+      },
+      "old_reference": {
+        "auc": 0.983,
+        "ap": 0.893
+      },
+      "expanded_reference": {
+        "auc": 0.989,
+        "ap": 0.917
+      },
+      "old_fusion": {
+        "auc": 0.994,
+        "ap": 0.95
+      },
+      "expanded_fusion": {
+        "auc": 1.0,
+        "ap": 1.0
+      }
+    }
+  }
+}

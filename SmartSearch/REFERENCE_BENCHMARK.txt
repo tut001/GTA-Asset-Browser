@@ -1,0 +1,37 @@
+v0.38 — developer reference experiment
+=====================================
+Normal (current SigLIP 2) stayed the recommended encoder. Forty-eight
+developer-selected CC0 Poly Haven diffuse maps (12 classes, four per
+class) supplied 12 normalized embedding centroids. A separate set of
+48 distinct asset IDs (four per class; labels based on publisher metadata
+and developer grouping) was used to compare simple text cosine ranking
+with equal rank fusion. Related texture families may still overlap.
+The app retains all existing strict eligibility gates; this is a ranking
+experiment, not a measured end-to-end search precision/recall result.
+4 positive examples per class is a small sample. The test helped select
+the four enabled categories, so it is not a final blind evaluation.
+
+                     Text AUC/AP      Fused AUC/AP
+Road                  .551/.108        .784/.200
+Sidewalk              .585/.118        .824/.254
+Sand                  .892/.385        .929/.457
+Dirt                  .835/.434        .866/.535
+
+The remaining eight reference classes are competitor signals only.
+The test did not justify adding their direct reference ranking.
+
+GTA development samples: 57 unique supplied images, road subset 37.
+On that previously used road subset, plain Normal text AUC .600,
+reference cosine .819, equal rank fusion .839. These are development
+results, not an independent test and not full application search.
+
+Legacy Light (CLIP): experimental family-held-out class centroid
+learning on the GTA development samples gave road AUC .659 versus
+raw .411. Shoes .790 versus raw .820. Normal same family-held-out
+centroid results: road .781, shoes .850. Light is not offered for new
+selection; existing active Light installations continue to work until
+the user switches. No automatic AI downloads or new index format.
+
+Use the actual GTA texture library to judge search precision and recall.
+Reference pack is 36,953 bytes. Pack source provenance and developer
+tags are in material-references-v1.json. No reference images distributed.

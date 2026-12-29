@@ -1,0 +1,25 @@
+# Build products and portable user data
+**/bin/
+**/obj/
+**/__pycache__/
+Data/
+Cache/
+*.exe
+*.dll
+*.pdb
+*.user
+*.suo
+*.zip
+*.onnx
+*.pfx
+*.p12
+*.snk
+*.pem
+Training/private/
+Training/*dataset*
+Training/*labels*.csv
+Training/*candidate*.json
+
+staging/
+dist/
+signed/

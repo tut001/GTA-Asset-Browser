@@ -16,3 +16,6 @@ Get the portable ZIP from GitHub Releases, extract the entire folder and run `As
 The original application source is licensed under GPL-3.0-only (see [LICENSE](LICENSE)). Third-party components retain their own licenses. The license does not grant rights to Rockstar Games' assets, trademarks or other third-party content. The project is independent and not affiliated with Rockstar Games. Redistribution of the application is permitted under the applicable license terms; do not redistribute game content without the necessary rights.
 
 Report bugs via GitHub Issues with the application version and steps to reproduce. Do not attach private files or game assets.
+
+## Source preview status
+This is an unsigned development source preview. Optional AI calibration/reference tables are withheld pending provenance and redistribution review. The built-in Normal encoder and filename search remain available, but ranking may differ from the private release candidate. Do not treat CI artifacts as a final release.

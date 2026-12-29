@@ -1,0 +1,90 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using ThorAssetLibrary;
+class ReleaseTests {
+ static byte[] Record(string name){
+  using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){
+   w.Write(Encoding.ASCII.GetBytes("COL3"));w.Write(28u);var n=new byte[24];Encoding.ASCII.GetBytes(name).CopyTo(n,0);w.Write(n);w.Write(1234);return m.ToArray();
+  }
+ }
+ static byte[] Chunk(uint type,byte[] data){using(var m=new MemoryStream())using(var w=new BinaryWriter(m)){w.Write(type);w.Write((uint)data.Length);w.Write(0u);w.Write(data);return m.ToArray();}}
+ public static void Run(Action<bool,string> check){
+  var oldAi=new LibraryData{SearchQuality="CLIP",StrongMode=true,AdvancedModels=true,AdvancedTextures=true,AIEnabled=false,Gpu=false};oldAi.Folders.Add("assets");oldAi.FavoriteModels.Add("car.dff");oldAi.UseNormalAi();
+  check(oldAi.SearchQuality=="High Quality"&&!oldAi.StrongMode&&!oldAi.AdvancedModels&&!oldAi.AdvancedTextures&&!oldAi.AIEnabled&&!oldAi.Gpu&&oldAi.Folders.Single()=="assets"&&oldAi.FavoriteModels.Single()=="car.dff","Normal-only migration preserves data, AI enable and GPU preferences");
+  Asset A(string name)=>new Asset{Path=name,Format="PNG"};
+  var sand=new HybridTextureSearch("sand");
+  check(new[]{"des_sand01.png","sandgrass.png","des_dirt2sand.png","sandy_ground.png","beachsand.png","sandblend.png"}.All(n=>sand.Strong(A(n))),"hybrid sand retains credible direct and blend name matches");
+  check(new[]{"sandwich.png","sandstone.png","sandbag.png","sandpaper.png","sandals.png","sand_wall.png","sand_logo.png","concrete.png","grass1.png"}.All(n=>!sand.Strong(A(n))),"hybrid sand rejects misleading material, object and unrelated names");
+  var visual=A("unknown_ground.png");var fallback=A("des_sand01.png");var excluded=A("sandwich.png");
+  var merged=sand.Merge(new[]{visual},new[]{visual,fallback,excluded},new[]{visual,fallback,excluded},CancellationToken.None);
+  check(merged.SequenceEqual(new[]{visual,fallback}),"hybrid search preserves visual order, deduplicates and adds filename recall");
+  check(new HybridTextureSearch("grass").Strong(A("grassdeadbrn.png"))&&new HybridTextureSearch("dirt").Strong(A("des_dirt2grass.png"))&&!new HybridTextureSearch("road").Strong(A("road.png")),"ground recall with road calibration protection");
+  check(new HybridTextureSearch("road").Verified(A("road_01.png"))&&!new HybridTextureSearch("road").Verified(A("pylon.png")),"road filename recall requires verified visual evidence");
+  check(!new HybridTextureSearch("white shoes").Strong(A("white shoes.png"))&&!new HybridTextureSearch("red brick").Verified(A("red_brick.png"))&&!new HybridTextureSearch("text").Strong(A("text.png")),"protected color, shoe and OCR searches do not receive filename-only rescues");
+  check(new HybridTextureSearch("wood").Verified(A("old_wood_01.png"))&&!new HybridTextureSearch("wood").Verified(A("woodpecker.png")),"general verified names use complete words");
+  var alias=A(Path.Combine("textures","unknown.png"));alias.Hash="same";fallback.Hash="same";fallback.Path=Path.Combine("textures","des_sand01.png");
+  var dup=AssetSearch.Filter(new[]{alias,fallback},"",null,new HashSet<string>(),new HashSet<string>(),0,true,hybridQuery:"sand");
+  check(dup.Count==1&&dup[0]==fallback,"identical texture grouping prefers meaningful filename for hybrid query");
+  check(AssetSearch.Filter(new[]{alias,fallback},"",null,new HashSet<string>(),new HashSet<string>{"JPG"},0,true,hybridQuery:"sand").Count==0,"filename evidence never overrides active filters");
+  string recoveryDir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(recoveryDir);
+  try{
+   string index=Path.Combine(recoveryDir,"library.json"),temp=index+".tmp";
+   string Parse(string text){if(text=="bad")throw new InvalidDataException("bad index");if(text=="future")throw new NotSupportedException("future schema");return text;}
+   bool recovered;
+   check(LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered)=="fresh"&&!recovered,"new install starts with empty index and no recovery");
+   File.WriteAllText(index,"current");File.WriteAllText(index+".bak","previous");
+   check(LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered)=="current"&&!recovered,"valid primary takes precedence over backup");
+   File.WriteAllText(index,"bad");
+   check(LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered)=="previous"&&recovered,"damaged primary restores previous valid index");
+   File.WriteAllText(temp,"restored");LibraryIndexRecovery.Commit(temp,index,recovered);
+   check(File.ReadAllText(index)=="restored"&&File.ReadAllText(index+".bak")=="previous"&&Directory.GetFiles(recoveryDir,"library.json.damaged-*").Select(File.ReadAllText).Single()=="bad","recovery save keeps valid backup and quarantines original bad index");
+   File.WriteAllText(temp,"next");LibraryIndexRecovery.Commit(temp,index,false);
+   check(File.ReadAllText(index)=="next"&&File.ReadAllText(index+".bak")=="restored","ordinary saves continue rotating backup");
+   File.Delete(index);
+   check(LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered)=="restored"&&recovered,"missing primary recovers backup instead of empty database");
+   File.WriteAllText(index,"future");bool future=false;try{LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered);}catch(NotSupportedException){future=true;}
+   check(future,"newer schema does not silently revert to an old backup");
+   File.WriteAllText(index,"bad");File.WriteAllText(index+".bak","bad");bool fail=false;try{LibraryIndexRecovery.Read(index,Parse,()=>"fresh",out recovered);}catch(InvalidDataException){fail=true;}
+   check(fail,"two damaged databases fail without overwriting user data");
+  }finally{Directory.Delete(recoveryDir,true);}
+  var cached=new ModelEntry{Path="asset.dff",SourceSize=100,SourceTicks=1000,VisualKey="verified"};
+  check(LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>key=="verified"),"warm model index reuses verified visual key");
+  check(!LibraryIndexRecovery.ReuseModelVisual(cached,true,key=>true),"explicit Rescan always checks model dependencies");
+  check(!LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>false),"missing vectors still require indexing");
+  cached.SourceTicks=0;check(!LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>true),"legacy unstamped catalog entry is verified");
+  int Grey(int x)=>unchecked((int)0xff000000)|(x<<16)|(x<<8)|x;
+  check(SeamlessRules.Detect(16,16,(x,y)=>Grey(120))==3,"seamless both axes");
+  check(SeamlessRules.Detect(16,16,(x,y)=>Grey(y*16))==1,"seamless horizontal only");
+  check(SeamlessRules.Detect(16,16,(x,y)=>Grey(x*16))==2,"seamless vertical only");
+  check(SeamlessRules.Detect(16,16,(x,y)=>Grey((x+y)*8))==0,"seamless neither axis");
+  string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+  try{
+   var oldRoot=Path.Combine(root,"old");var newRoot=Path.Combine(root,"new");Directory.CreateDirectory(newRoot);
+   var data=new LibraryData();data.Folders.Add(oldRoot);data.ModelFolders.Add(oldRoot);data.FavoriteModels.Add(Path.Combine(oldRoot,"dff","a.dff"));data.FavoriteTextures.Add(Path.Combine(root,"older","x.png"));data.Collections.Add(new AssetCollection{Textures=new System.Collections.Generic.List<string>{Path.Combine(oldRoot,"a.png")}});data.Assets.Add(new Asset{Path=Path.Combine(oldRoot,"a.png"),Hash="abc"});
+   check(LibraryRelocation.Apply(data,oldRoot,newRoot)&&data.Folders.Single()==newRoot&&data.FavoriteModels[0]==Path.Combine(newRoot,"dff","a.dff")&&data.Collections[0].Textures[0]==Path.Combine(newRoot,"a.png")&&data.Assets[0].Hash=="abc","relocation remaps model, texture, favorites and project paths");
+   check(data.FavoriteTextures[0]==Path.Combine(root,"older","x.png"),"relocation respects directory boundary");
+   var a=Record("building_a");var b=Record("building_b");string col=Path.Combine(root,"archive.col");File.WriteAllBytes(col,a.Concat(b).ToArray());
+   using(var fs=File.OpenRead(col)){
+    var rows=CollisionArchive.Read(fs,col,0,fs.Length,null,CancellationToken.None);
+    check(rows.Count==2&&rows[1].Offset==a.Length,"multi-record collision archive offsets");
+    string output=Path.Combine(root,"single.col");CollisionArchive.Copy(rows[1],output,CancellationToken.None);
+    check(File.ReadAllBytes(output).SequenceEqual(b),"extract selected record only");
+   }
+   using(var bad=new MemoryStream(b.Take(b.Length-1).ToArray()))check(CollisionArchive.Read(bad,"bad",0,bad.Length,null,CancellationToken.None).Count==0,"truncated collision rejected");
+   string dff=Path.Combine(root,"building_b.dff");File.WriteAllBytes(dff,Chunk(0x10,Chunk(3,Chunk(0x0253F2FA,b))));
+   check(CollisionArchive.Embedded(dff,CancellationToken.None).Single().Name=="building_b","embedded RenderWare collision");
+   File.WriteAllBytes(dff,Chunk(0x10,new byte[0]));
+   check(CollisionArchive.Find(dff,null,new[]{root},CancellationToken.None).All(r=>r.Name=="building_b")&&CollisionArchive.Find(dff,null,new[]{root},CancellationToken.None).Count==2,"external collision exact name matches");
+   var td=Path.Combine(root,"Texture dictionaries");Directory.CreateDirectory(td);
+   string folderA=Path.Combine(root,"Textures","a"),folderB=Path.Combine(root,"Textures","b");Directory.CreateDirectory(folderA);Directory.CreateDirectory(folderB);
+   string pa=Path.Combine(folderA,"same.png"),pb=Path.Combine(folderB,"same.png");File.WriteAllBytes(pa,new byte[]{1});File.WriteAllBytes(pb,new byte[]{2});
+   var model=new ModelEntry{Path=dff,TextureDictionaries=new[]{Path.Combine(td,"a.txd"),Path.Combine(td,"b.txd")}};
+   check(ModelMaterialLinks.Resolve(model,"same")==pa&&ModelMaterialLinks.Uses(model,pa,new[]{"same"})&&!ModelMaterialLinks.Uses(model,pb,new[]{"same"}),"same texture name in unrelated dictionary is not a match");
+   check(ModelMaterialLinks.Resolve(model,"same",model.TextureDictionaries[1])==pb,"explicit texture variant selects its own dictionary");
+  }finally{Directory.Delete(root,true);}
+ }
+}

@@ -1,0 +1,42 @@
+V0.34 REAL CPU CHECK (development sample; not application ranking)
+Using the user's earlier local road comparison: 41 examples, 14 marked
+road or road blend and 27 marked incorrect. Raw max positive text similarity
+minus max negative text similarity, with the same prompts across engines.
+Top 14: CLIP INT8 7 relevant, SigLIP 2 INT8 5 relevant.
+This is not full-app relevance, compares only the new encoders' raw margin,
+and uses a small previously supplied development sample, not a held-out
+test set. It does NOT establish either as better than the existing calibrated
+models. Windows acceleration and full-library retrieval remain untested.
+Actual weights were downloaded at pinned revisions and SHA256-verified;
+both text and image embedding inference also passed solid-color sanity checks.
+No source images, AI weights, or cached asset vectors are bundled.
+
+VISUAL RETRIEVAL BENCHMARK — planning and scoring harness
+This is not a measured model comparison. Current tests validate ranking
+rules and synthetic mesh/texture fixtures, not GTA visual accuracy.
+
+Build a fixed local, manually judged sample set with stable asset IDs
+(the asset content hash is ideal). Include correct, borderline and
+hard-negative matches for sand, road, white brick, glass, white shoe,
+grass, concrete, rock/stone, grassy rock, wooden/metal fence, police
+cars/skins, wooden chairs and bridges. Use the same candidate assets for
+all engines. Do not select only the top results of any one engine.
+
+Labels CSV: query,asset_id,relevant (1 or 0)
+Results CSV: engine,query,asset_id,rank (starting at 1)
+The supplied Tests/benchmark_scores.py calculates judged precision at
+a chosen top-K (20 by default), unjudged hits and judged recall@100.
+Keep unjudged hits separate. Also record cold/warm latency, index time,
+peak memory/VRAM, download size and GPU model for each run.
+
+Candidate configurations:
+- Existing SigLIP and SigLIP 2 (production)
+- SigLIP 2 plus Qwen3-VL-Reranker-2B (evaluation candidate only)
+- Qwen3-VL-Embedding-2B plus matching reranker (evaluation candidate)
+- Optional Qwen 3.5 image descriptions for offline tagging (evaluate
+  separately from search retrieval, not as the default direct search).
+
+A new engine is accepted only when measured relevance improves without
+unacceptable latency/VRAM or loss of the existing successful queries.
+No Qwen models or third-party runtime are bundled in v0.31. The app does
+not automatically upload assets or run the benchmark on startup.

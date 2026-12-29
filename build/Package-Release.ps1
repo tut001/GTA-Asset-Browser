@@ -1,0 +1,13 @@
+param([switch]$RequireSignature)
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+$exe = 'staging/GTA Asset Browser/AssetLibrary.exe'
+if (!(Test-Path $exe)) { throw 'Run Build-Release.ps1 first' }
+if ($RequireSignature -and (Get-AuthenticodeSignature $exe).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
+$version = (Get-Item $exe).VersionInfo.ProductVersion
+if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw 'Invalid product version' }
+New-Item dist -ItemType Directory -Force | Out-Null
+$zip = "dist/GTA_Asset_Browser_v$version.zip"
+Compress-Archive -LiteralPath 'staging/GTA Asset Browser' -DestinationPath $zip -Force
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii

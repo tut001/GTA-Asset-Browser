@@ -1,0 +1,23 @@
+CALIBRATION v1 — v0.11
+Google SigLIP / SigLIP 2 are unchanged. Small local ranking heads use
+whole-image embeddings and semantic contrast features. Exact Road / Roads
+also compares against a normalized aggregate of three user-supplied
+marked-road examples. No texture pixels, filenames or individual example
+embeddings are distributed. No extra inference on images is required.
+
+Exploratory development comparison (not an independent evaluation):
+With LODs hidden, High Quality accepted 10/10 labeled road positives
+and 0/20 labeled non-LOD negatives. Low Quality accepted 8/10 and 0/20.
+Both ranked the six labeled marked-road examples first.
+The earlier comparison examples were used to fit the heads and choose
+thresholds; one of the new references may overlap that comparison.
+These figures are not a guarantee of accuracy in a complete library.
+Four overlapping road-blend examples were omitted from the comparison.
+
+White shoe: whole-image skin classification plus contrast between atlases
+with white footwear and dark footwear; no crop indexing. Exploratory
+leave-one-out scores on ten positive and ten negative skin examples:
+High Quality 7/10 positive, 1/10 negative accepted; Low Quality 8/10
+positive, 0/10 negative accepted. Thresholds were selected on this same
+small dataset. Small details may still be missed or misclassified.
+The frozen base models, other queries and user asset files are unchanged.

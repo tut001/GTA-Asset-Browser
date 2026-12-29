@@ -1,0 +1,639 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.Collections.Concurrent;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+namespace ThorAssetLibrary {
+ sealed class MainForm:Form {
+  [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr wp,string lp);
+  readonly Store store; LibraryData data;
+  readonly AssetGrid grid;
+  readonly ModelWorkspace modelWorkspace;readonly ProjectWorkspace projectWorkspace;Action showProjectWorkspace;
+  CancellationTokenSource searchToken;
+  readonly TextBox search=new TextBox();
+  Button filenameModeButton;
+  AdvancedVision advanced;string activeCollection;Button collectionsButton;readonly ModernToggle favoriteOnly=new ModernToggle{Text="Favorites only"};string referenceImage;HashSet<string> materialNames;
+  readonly ModernList folders=new ModernList{FolderLabels=true,AllowNoSelection=true};
+  readonly ModernList sizes=new ModernList{Multiple=true}, formats=new ModernList{Multiple=true};
+  readonly ModernList alpha=new ModernList();
+  readonly FacetBar resultFilters=new FacetBar();
+  ResultFacets resultFacets;
+  List<Asset> facetBase=new List<Asset>();
+  string facetContext;
+  readonly ModernToggle duplicates=new ModernToggle(),hideLod=new ModernToggle(),hideRadar=new ModernToggle(),broadResults=new ModernToggle();
+  readonly Label count=new Label(),status=new Label(),detail=new Label();
+  readonly PixelPreview preview=new PixelPreview();readonly ComboBox previewChannel=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Fill};
+  string previewKey;
+  int previewGeneration;
+  bool previewLoaded;
+  readonly SemaphoreSlim previewSlots=new SemaphoreSlim(2);
+  readonly Button add,remove,refresh,cancel,copy,open,allLibraries,smartButton;
+  bool copyingToFolder;
+  SmartSearch smart; CancellationTokenSource aiToken; bool aiBusy,smartMode,aiClosing,aiDownloading,aiRestart,manualAnalysis; volatile int searchGeneration; string similarHash; string queuedAnalysis,queuedScope;
+  readonly RowStyle libraryRows;
+  AltMenuFilter altFilter;
+  HoverWheelRouter wheelRouter;
+  readonly ProgressBar progress=new ProgressBar();
+  readonly TimerAlias debounce=new TimerAlias();
+  readonly TimerAlias batchTimer=new TimerAlias{Interval=1000};
+  readonly TimerAlias discoveryTimer=new TimerAlias{Interval=180};
+  readonly ConcurrentQueue<List<Asset>> discovered=new ConcurrentQueue<List<Asset>>();
+  Dictionary<string,int> discoveryIndices;
+  readonly ConcurrentQueue<Asset> completed=new ConcurrentQueue<Asset>();
+  readonly ConcurrentQueue<string> errors=new ConcurrentQueue<string>();
+  Dictionary<string,int> indices;
+  int resultCount, errorCount, pendingTotal;
+  double discoverySeconds;
+  Stopwatch analysisClock;
+  CancellationTokenSource scanToken; bool scanning,updating,closing,gtaExtracting;
+  bool windowPlacementReady,aiResumeDeferred;
+  Action showTextureWorkspace;
+  public MainForm(Store s){
+   store=s;data=store.Load();advanced=new AdvancedVision(store.Root);data.UseNormalAi();if(data.FavoriteTextures==null)data.FavoriteTextures=new List<string>();if(data.FavoriteModels==null)data.FavoriteModels=new List<string>();
+   data.RepairExtractionAIResume();data.RestoreExtractionAIPreference();
+   Text="GTA Asset Browser  —  v1.0";try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch(Exception ex) when(ex is ArgumentException||ex is IOException||ex is System.ComponentModel.Win32Exception){}MinimumSize=new Size(940,600);Size=BrowserDefaults.DefaultWindowSize;StartPosition=FormStartPosition.CenterScreen;
+   BackColor=Theme.Bg;ForeColor=Theme.Text;Font=Theme.Normal;AutoScaleMode=AutoScaleMode.Dpi;
+   // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
+   var top=new Panel{BackColor=Theme.Panel};
+   var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
+   var version=new Label{Text="v1.0 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var settings=Button("Settings",Settings);
+   var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
+   modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;}){Visible=false};
+   projectWorkspace=new ProjectWorkspace(data,store,Save,modelWorkspace.ReadProjectCatalog){Visible=false};modelWorkspace.ProjectAdded+=projectWorkspace.RememberProject;
+   smartButton=Button("AI enabled",ToggleSmart);
+   search.Dock=DockStyle.None;search.BackColor=Theme.Control;search.ForeColor=Theme.Text;search.BorderStyle=BorderStyle.None;search.Font=new Font("Segoe UI",12);
+   search.TextChanged+=(o,e)=>{if(!updating){referenceImage=null;materialNames=null;}similarHash=null;UpdateSmartControls();Schedule();};search.KeyDown+=(o,e)=>{if(e.KeyCode==Keys.Enter){debounce.Stop();Filter();}};
+   var searchPanel=new Panel{BackColor=Theme.Control};searchPanel.Controls.Add(search);
+   var literalButton=filenameModeButton=Button("By filename",()=>{});literalButton.Dock=DockStyle.None;((ModernButton)literalButton).ShowFocusRing=false;literalButton.BackColor=data.TextureFilenameOnly?Theme.Selected:Theme.Panel;literalButton.Click+=(o,e)=>{data.TextureFilenameOnly=!data.TextureFilenameOnly;literalButton.BackColor=data.TextureFilenameOnly?Theme.Selected:Theme.Panel;similarHash=null;referenceImage=null;materialNames=null;UpdateSmartControls();Filter();};searchPanel.Controls.Add(literalButton);
+   searchPanel.Resize+=(o,e)=>{search.SetBounds(12,Math.Max(3,(searchPanel.Height-search.PreferredHeight)/2),Math.Max(1,searchPanel.Width-137),search.PreferredHeight);literalButton.SetBounds(Math.Max(0,searchPanel.Width-118),2,114,Math.Max(24,searchPanel.Height-4));};
+   add=Button("+ Add folder",AddFolder);add.BackColor=Theme.Accent;add.ForeColor=Theme.Bg;
+   refresh=Button("Rescan",StartScan);cancel=Button("Cancel",()=>{if(scanning)scanToken?.Cancel();else if(manualAnalysis)aiToken?.Cancel();});cancel.Enabled=false;
+   var clear=Button("Clear filters",ClearFilters);
+   foreach(var c in new Control[]{brand,version,workspaceButton,smartButton,settings,searchPanel,refresh,cancel,clear}){c.Dock=DockStyle.None;top.Controls.Add(c);}
+   Action toolbarLayout=()=>{
+    int w=top.ClientSize.Width;if(w<=0)return;double scale=ToolbarGeometry.Scale(w,DeviceDpi);Func<int,int> px=v=>(int)Math.Round(v*scale);
+    brand.Location=new Point(px(18),px(13));version.Location=new Point(brand.Right+px(14),px(21));
+    workspaceButton.SetBounds(version.Right+px(18),px(12),px(132),px(32));
+    settings.SetBounds(w-px(114),px(12),px(96),px(32));
+    smartButton.SetBounds(w-px(278),px(12),px(156),px(32));
+    var controls=new Control[]{searchPanel,refresh,cancel,clear};var bounds=ToolbarGeometry.Calculate(w,DeviceDpi);
+    for(int i=0;i<controls.Length;i++){var r=bounds[i];controls[i].SetBounds(r.X,r.Y,r.Width,r.Height);}
+   };
+   top.Resize+=(o,e)=>toolbarLayout();
+   var footer=new TableLayoutPanel{Dock=DockStyle.Bottom,Height=42,ColumnCount=3,BackColor=Theme.Panel,Padding=new Padding(9,4,9,4)};
+   footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,175));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));
+   status.Dock=DockStyle.Fill;status.AutoEllipsis=true;status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=Theme.Muted;footer.Controls.Add(status,0,0);
+   progress.Dock=DockStyle.Fill;progress.Visible=false;progress.Style=ProgressBarStyle.Marquee;footer.Controls.Add(progress,1,0);
+   count.Dock=DockStyle.Fill;count.TextAlign=ContentAlignment.MiddleRight;footer.Controls.Add(count,2,0);
+   var body=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1,BackColor=Theme.Bg,Margin=Padding.Empty};
+   body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,225));body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,245));
+   var left=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Theme.Panel,ColumnCount=1,RowCount=21,Padding=new Padding(12),Margin=new Padding(0,0,1,0),AutoScroll=true};
+   foreach(int h in new[]{26,34,34,80,34,34,34,34,34,26,140,26,58,26,75,33,33,33,33,26,34})left.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
+   libraryRows=left.RowStyles[3];
+   left.Controls.Add(Header("Folders"),0,0);
+   allLibraries=Button("All folders",()=>{if(folders.SelectedIndex>=0)folders.SelectedIndex=-1;else Filter();});left.Controls.Add(allLibraries,0,1);left.Controls.Add(add,0,2);
+   folders.Dock=DockStyle.Fill;folders.Changed+=()=>{if(!updating)Filter();};left.Controls.Add(folders,0,3);
+   remove=Button("Remove folders",RemoveFolder);left.Controls.Add(remove,0,4);
+   left.Controls.Add(Header("Resolution"),0,9);sizes.Dock=DockStyle.Fill;sizes.Changed+=Schedule;left.Controls.Add(sizes,0,10);
+   left.Controls.Add(Header("File type"),0,11);formats.Dock=DockStyle.Fill;formats.Changed+=Schedule;left.Controls.Add(formats,0,12);
+   left.Controls.Add(Header("Transparency"),0,13);alpha.Dock=DockStyle.Fill;alpha.SetValues(new[]{"All textures","Transparent pixels","Opaque"});alpha.SelectedIndex=0;alpha.Changed+=Schedule;left.Controls.Add(alpha,0,14);
+   duplicates.Text="Hide identical files";duplicates.Dock=DockStyle.Fill;duplicates.Changed+=Schedule;left.Controls.Add(duplicates,0,15);
+   hideLod.Text="Hide LOD textures";hideLod.Dock=DockStyle.Fill;hideLod.Changed+=AiVisibilityChanged;left.Controls.Add(hideLod,0,16);
+   hideRadar.Text="Hide radar textures";hideRadar.Dock=DockStyle.Fill;hideRadar.Changed+=AiVisibilityChanged;left.Controls.Add(hideRadar,0,17);
+   broadResults.Text="Broader search results";broadResults.Dock=DockStyle.Fill;broadResults.Changed+=Schedule;left.Controls.Add(broadResults,0,18);
+   left.Controls.Add(Header("Thumbnail size"),0,19);
+   var zoom=new ModernSlider{Minimum=96,Maximum=248,Value=Math.Max(96,Math.Min(248,data.TileSize)),Dock=DockStyle.Fill};left.Controls.Add(zoom,0,20);
+   grid=new AssetGrid(store){Dock=DockStyle.Fill,Margin=Padding.Empty,Tile=zoom.Value};zoom.Changed+=()=>{data.TileSize=zoom.Value;grid.Tile=zoom.Value;grid.LayoutGrid();};
+   favoriteOnly.Dock=DockStyle.Fill;favoriteOnly.Changed+=Schedule;left.Controls.Add(favoriteOnly,0,5);left.Controls.Add(Button("Search by image…",ChooseReference),0,7);left.RowStyles[8].Height=0;collectionsButton=Button("Projects…",OpenCollections);left.Controls.Add(collectionsButton,0,6);body.Controls.Add(left,0,0);
+   var gridHost=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=Theme.Bg};
+   resultFilters.Dock=DockStyle.None;resultFilters.Visible=false;grid.Dock=DockStyle.None;
+   resultFilters.LabelFormatter=x=>x+" ("+(resultFacets?.Count(x)??0)+")";
+   resultFilters.Changed+=()=>{if(!updating)ApplyResultFacets(true);};
+   gridHost.Controls.Add(grid);gridHost.Controls.Add(resultFilters);body.Controls.Add(gridHost,1,0);
+   bool gridLayoutActive=false;
+   Action gridLayout=()=>{if(gridLayoutActive)return;gridLayoutActive=true;try{
+    int w=gridHost.ClientSize.Width,h=gridHost.ClientSize.Height;resultFilters.Compact=WindowState!=FormWindowState.Maximized&&w<760*ToolbarGeometry.Scale(ClientSize.Width,DeviceDpi);resultFilters.SetBounds(0,0,w,resultFilters.Height);
+    int band=resultFilters.Visible?resultFilters.Height:0;
+    grid.SetBounds(0,band,w,Math.Max(1,h-band));
+   }finally{gridLayoutActive=false;}};
+   gridHost.Resize+=(o,e)=>gridLayout();resultFilters.SizeChanged+=(o,e)=>gridLayout();resultFilters.VisibleChanged+=(o,e)=>gridLayout();gridLayout();
+   var right=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=7,BackColor=Theme.Panel,Padding=new Padding(14),Margin=new Padding(1,0,0,0)};
+   right.RowStyles.Add(new RowStyle(SizeType.Absolute,28));right.RowStyles.Add(new RowStyle(SizeType.Absolute,30));right.RowStyles.Add(new RowStyle(SizeType.Absolute,218));right.RowStyles.Add(new RowStyle(SizeType.Absolute,150));right.RowStyles.Add(new RowStyle(SizeType.Absolute,36));right.RowStyles.Add(new RowStyle(SizeType.Absolute,36));right.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+   var head=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));head.Controls.Add(Header("Preview"),0,0);var tile=Button("Tile preview",()=>{});tile.Click+=(o,e)=>{preview.Repeat=preview.Repeat==1?3:1;tile.BackColor=preview.Repeat==1?Theme.Control:Theme.Selected;};head.Controls.Add(tile,1,0);right.Controls.Add(head,0,0);
+   previewChannel.Items.AddRange(new object[]{"RGBA","RGB","Alpha mask","Red","Green","Blue"});previewChannel.SelectedIndex=0;previewChannel.SelectedIndexChanged+=(o,e)=>{previewKey=null;UpdateSelection();};right.Controls.Add(previewChannel,0,1);
+   preview.BackColor=Theme.Bg;preview.Dock=DockStyle.Fill;right.Controls.Add(preview,0,2);
+   detail.Dock=DockStyle.Fill;detail.AutoEllipsis=true;detail.ForeColor=Theme.Muted;detail.Text="Select a texture.";right.Controls.Add(detail,0,3);
+   copy=Button("Copy files",Copy);open=Button("Open file location",OpenLocation);right.Controls.Add(copy,0,4);right.Controls.Add(open,0,5);
+   var note=new Label{Dock=DockStyle.Top,AutoSize=false,Height=82,ForeColor=Theme.Muted,Text="Double-click a texture to preview."};right.Controls.Add(note,0,6);body.Controls.Add(right,2,0);
+   // Exact root bounds keep header, content and status bar in separate bands.
+   foreach(var c in new Control[]{top,body,modelWorkspace,projectWorkspace,footer}){c.Dock=DockStyle.None;Controls.Add(c);}
+   Action frameLayout=()=>{int w=ClientSize.Width,h=ClientSize.Height;int header=(modelsActive||projectsActive)?(int)Math.Round(56*ToolbarGeometry.Scale(w,DeviceDpi)):ToolbarGeometry.HeaderHeight(w,DeviceDpi),foot=(int)Math.Round(42*ToolbarGeometry.Scale(w,DeviceDpi));double ui=ToolbarGeometry.Scale(w,DeviceDpi);bool compact=w<1150*ui;body.ColumnStyles[0].Width=(float)((compact?205:225)*ui);body.ColumnStyles[2].Width=(float)((compact?210:245)*ui);bool shortWindow=h-header-foot<570*ui;right.RowStyles[2].Height=(float)((shortWindow?148:218)*ui);right.RowStyles[3].Height=(float)((shortWindow?112:150)*ui);top.SetBounds(0,0,w,header);body.SetBounds(0,header,w,Math.Max(1,h-header-foot));modelWorkspace.SetBounds(0,header,w,Math.Max(1,h-header-(modelsActive?0:foot)));projectWorkspace.SetBounds(0,header,w,Math.Max(1,h-header));footer.SetBounds(0,Math.Max(header,h-foot),w,foot);toolbarLayout();top.BringToFront();};
+   Action<bool> switchWorkspace=useModels=>{
+    if(useModels&&gtaExtracting){MessageBox.Show(this,"Wait for extraction to finish before browsing models.","Workspace");return;}
+    projectsActive=false;projectWorkspace.Deactivate();projectWorkspace.Visible=false;smartButton.Visible=true;modelsActive=useModels;workspaceButton.Text=useModels?"Models ▾":"Textures ▾";
+    foreach(var control in new Control[]{searchPanel,refresh,cancel,clear})control.Visible=!useModels;
+    body.Visible=!useModels;modelWorkspace.Visible=useModels;footer.Visible=!useModels;
+    if(useModels){modelWorkspace.BringToFront();modelWorkspace.ActivateWorkspace();}else{body.BringToFront();modelWorkspace.Cancel();gridLayout();}
+    frameLayout();
+   };
+   showTextureWorkspace=()=>switchWorkspace(false);
+   showProjectWorkspace=()=>{
+    if(gtaExtracting){MessageBox.Show(this,"Wait for extraction to finish.","Projects");return;}
+    projectsActive=true;modelsActive=false;workspaceButton.Text="Projects ▾";foreach(var control in new Control[]{searchPanel,refresh,cancel,clear,smartButton})control.Visible=false;
+    body.Visible=footer.Visible=modelWorkspace.Visible=false;modelWorkspace.Cancel();projectWorkspace.Visible=true;projectWorkspace.BringToFront();projectWorkspace.Activate();frameLayout();
+   };
+   modelWorkspace.ProjectsRequested+=()=>showProjectWorkspace();
+   projectWorkspace.BrowseRequested+=card=>{
+    if(card.IsModel){switchWorkspace(true);modelWorkspace.RevealProjectModel(card.Path);}
+    else{switchWorkspace(false);RevealProjectTexture(card.Path);}
+   };
+   
+   modelWorkspace.ShowMaterialsRequested+=names=>{if(names==null||names.Length==0)return;switchWorkspace(false);activeCollection=null;collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;updating=true;try{search.Clear();similarHash=null;referenceImage=null;favoriteOnly.Checked=false;folders.SelectedIndex=-1;sizes.ClearChecks();formats.ClearChecks();alpha.SelectedIndex=0;data.TextureFilenameOnly=false;materialNames=new HashSet<string>(names,StringComparer.OrdinalIgnoreCase);}finally{updating=false;}UpdateSmartControls();Filter();};
+   workspaceMenu.Items.Add("Textures",null,(o,e)=>switchWorkspace(false));
+   workspaceMenu.Items.Add("Models",null,(o,e)=>switchWorkspace(true));
+   workspaceMenu.Items.Add("Projects",null,(o,e)=>showProjectWorkspace());
+   workspaceMenu.Opening+=(o,e)=>{((ToolStripMenuItem)workspaceMenu.Items[0]).Checked=!modelsActive&&!projectsActive;((ToolStripMenuItem)workspaceMenu.Items[1]).Checked=modelsActive;((ToolStripMenuItem)workspaceMenu.Items[2]).Checked=projectsActive;};
+   workspaceButton.Click+=(o,e)=>{if(workspaceMenu.Visible)workspaceMenu.Close();else workspaceMenu.Show(workspaceButton,new Point(0,workspaceButton.Height));};
+   ClientSizeChanged+=(o,e)=>frameLayout();frameLayout();
+   grid.SelectionChanged+=UpdateSelection;grid.ThumbnailReady+=path=>{if(grid.Selected.Count==1&&grid.Selected.Contains(path))UpdateSelection();};grid.CopyRequested+=Copy;grid.OpenAsset+=ShowPreview;
+   var menu=new ContextMenuStrip();menu.Items.Add("Copy files",null,(o,e)=>Copy());menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Find similar textures",null,(o,e)=>FindSimilar());menu.Items.Add("Preview",null,(o,e)=>{var a=Selected().FirstOrDefault();if(a!=null)ShowPreview(a);});
+   menu.Items.Add("Find models using texture",null,(o,e)=>{var a=Selected().FirstOrDefault();if(a==null||gtaExtracting)return;switchWorkspace(true);modelWorkspace.FindMaterialUsers(a.Path);});menu.Items.Add("AI information…",null,(o,e)=>InspectTextureTags());var addCollection=menu.Items.Add("Add to project…",null,(o,e)=>AddToCollection());menu.Opening+=(o,e)=>addCollection.Enabled=grid.Selected.Count>0;var favorite=menu.Items.Add("Add to favorites",null,(o,e)=>ToggleFavorites());menu.Opening+=(o,e)=>{var picks=Selected().ToArray();favorite.Enabled=picks.Length>0;favorite.Text=picks.Length>0&&picks.All(a=>data.FavoriteTextures.Contains(a.Path,StringComparer.OrdinalIgnoreCase))?"Remove from favorites":"Add to favorites";};
+   var exportMenu=menu.Items.Add("Export textures…",null,(o,e)=>{var paths=Selected().Select(a=>a.Path).ToArray();if(paths.Length>0)using(var dlg=new BatchTextureDialog(paths))dlg.ShowDialog(this);});menu.Opening+=(o,e)=>exportMenu.Enabled=grid.Selected.Count>0;
+   var copyFolder=menu.Items.Add("Copy to folder…",null,(o,e)=>CopyToFolder());
+   menu.Opening+=(o,e)=>copyFolder.Enabled=grid.Selected.Count>0&&!copyingToFolder;
+   grid.ContextMenuStrip=menu;
+   debounce.Interval=160;debounce.Tick+=(o,e)=>{debounce.Stop();if(!updating)Filter();};
+   KeyPreview=true;KeyDown+=(o,e)=>{if(e.Control&&e.KeyCode==Keys.F){if(projectsActive)projectWorkspace.FocusSearch();else if(modelsActive)modelWorkspace.FocusSearch();else{search.Focus();search.SelectAll();}e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.F5&&!scanning){if(projectsActive)projectWorkspace.Activate();else if(modelsActive)modelWorkspace.Rescan();else StartScan();e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.Escape&&(scanning||manualAnalysis)){if(scanning)scanToken?.Cancel();else aiToken?.Cancel();e.SuppressKeyPress=true;}};
+   FormClosing+=ClosingForm;
+   Shown+=async(o,e)=>{RestoreWindowPlacement();frameLayout();await Task.Delay(30);if(IsDisposed)return;UpdateLists();ClearFiltersCore(false);SendMessage(search.Handle,0x1501,new IntPtr(1),"Search filenames…");altFilter=new AltMenuFilter(this);Application.AddMessageFilter(altFilter);wheelRouter=new HoverWheelRouter(this);Application.AddMessageFilter(wheelRouter);InitializeAI();if(store.RecoveredFromBackup)MessageBox.Show(this,"The library index could not be read. The previous saved version was recovered. Your original index and backup are kept; the next save will retain a separate copy of the damaged index.","Recovered library",MessageBoxButtons.OK,MessageBoxIcon.Warning);};
+   FormClosed+=(o,e)=>{workspaceMenu.Dispose();if(altFilter!=null)Application.RemoveMessageFilter(altFilter);if(wheelRouter!=null)Application.RemoveMessageFilter(wheelRouter);if(searchToken!=null)searchToken.Cancel();if(smart!=null)smart.Dispose();};
+   batchTimer.Tick+=(o,e)=>DrainMetadata(true);discoveryTimer.Tick+=(o,e)=>DrainDiscovery();
+   UpdateSelection();status.Text=data.Folders.Count==0?"Add a texture folder to begin.":(data.Assets.Any(a=>!a.IsAnalyzed())?"Local index loaded · Rescan to finish metadata":"Ready · local index loaded");
+   int orphanCount=BrowserDefaults.Unassigned(data).Count;if(orphanCount>0)status.Text=orphanCount.ToString("N0")+" indexed textures have no registered library · add their source folder before rescanning.";
+  }
+  static Label Header(string t){return new Label{Text=t,ForeColor=Theme.Text,Font=new Font("Segoe UI",10,FontStyle.Bold),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};}
+  static Button Button(string text,Action click){var b=new ModernButton{Text=text,FlatStyle=FlatStyle.Flat,BackColor=Theme.Control,ForeColor=Theme.Text,Dock=DockStyle.Fill,Height=29,AutoSize=false,Margin=new Padding(3),Cursor=Cursors.Hand};b.FlatAppearance.BorderColor=Color.FromArgb(72,79,89);b.Click+=(o,e)=>click();return b;}
+  void Schedule(){if(updating)return;if(searchToken!=null)searchToken.Cancel();debounce.Stop();debounce.Interval=smartMode?180:120;searchGeneration++;debounce.Start();}
+  void ResetSearch(){updating=true;debounce.Stop();similarHash=null;referenceImage=null;materialNames=null;search.Clear();searchGeneration++;updating=false;UpdateSmartControls();Filter();}
+  void ClearFilters(){ClearFiltersCore(true);}
+  void ClearFiltersCore(bool refresh){activeCollection=null;if(collectionsButton!=null){collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;}
+   bool visibilityChanged=!hideLod.Checked||hideRadar.Checked!=BrowserDefaults.HideRadar;
+   updating=true;debounce.Stop();similarHash=null;referenceImage=null;materialNames=null;search.Clear();sizes.ClearChecks();formats.ClearChecks();
+   resultFilters.ClearChecks();alpha.SelectedIndex=BrowserDefaults.Alpha;duplicates.Checked=BrowserDefaults.HideIdentical;hideLod.Checked=true;hideRadar.Checked=BrowserDefaults.HideRadar;broadResults.Checked=false;favoriteOnly.Checked=false;folders.SelectedIndex=BrowserDefaults.LibraryIndex;
+   updating=false;UpdateSmartControls();if(refresh){Filter();if(visibilityChanged)RefreshAiForVisibility();}
+  }
+  void AiVisibilityChanged(){if(updating)return;Schedule();RefreshAiForVisibility();}
+  void RefreshAiForVisibility(){
+   if(!smartMode||smart==null||scanning||gtaExtracting||aiDownloading||aiResumeDeferred)return;
+   if(aiBusy){aiRestart=true;if(!manualAnalysis)aiToken?.Cancel();}else StartAI();
+  }
+  void UpdateLists(){
+   updating=true;
+   folders.SetValues(data.Folders);libraryRows.Height=folders.HeightForRows(Math.Min(5,Math.Max(1,data.Folders.Count)));
+   sizes.SetValues(AssetSearch.Resolutions(data.Assets));formats.SetValues(data.Assets.Select(a=>a.Format).Distinct().OrderBy(f=>f));
+   updating=false;
+  }
+  static bool Within(string path,string root){return path.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);}
+  void UpdateFacetPanel(ResultFacets facets){
+   resultFacets=facets;var labels=facets?.Labels??new string[0];bool show=labels.Length>1;
+   bool prior=updating;updating=true;
+   resultFilters.SetValues(show?labels:new string[0]);
+   resultFilters.Visible=show;resultFilters.RefreshLabels();updating=prior;
+  }
+  void ApplyResultFacets(bool preserve){
+   if(grid==null)return;
+   var checkedLabels=resultFilters.CheckedValues.ToArray();
+   var shown=resultFacets==null||checkedLabels.Length==0?facetBase:facetBase.Where(a=>resultFacets.Matches(a,checkedLabels)).ToList();
+   grid.SetItems(shown,preserve);
+   count.Text=shown.Count.ToString("N0")+" matches"+(aiBusy&&smartMode?" · partial":"");
+  }
+  async void Filter(bool preserve=false){
+   if(grid==null)return;
+   if(searchToken!=null)searchToken.Cancel();
+   var dims=new HashSet<string>(sizes.CheckedValues);var fmts=new HashSet<string>(formats.CheckedValues);
+   string folder=BrowserDefaults.LibraryAt(data.Folders,folders.SelectedIndex);
+   allLibraries.BackColor=folder==null?Theme.Selected:Theme.Control;allLibraries.Invalidate();
+   int generation=++searchGeneration;
+   string query=search.Text.Trim(), similar=similarHash,reference=referenceImage;bool excludeLod=hideLod.Checked,excludeRadar=hideRadar.Checked,broad=broadResults.Checked;
+   var plan=SearchRanking.Plan(query);
+   bool literalCategory=!data.TextureFilenameOnly&&(query.Equals("lod",StringComparison.OrdinalIgnoreCase)||query.Equals("lods",StringComparison.OrdinalIgnoreCase)||query.Equals("radar",StringComparison.OrdinalIgnoreCase));
+   bool advancedSearch=data.AdvancedTextures&&!data.TextureFilenameOnly&&query.Length>0&&similar==null&&reference==null&&materialNames==null;
+   bool semantic=!advancedSearch&&!data.TextureFilenameOnly&&!aiResumeDeferred&&smartMode&&smart!=null&&smart.Installed&&(query.Length>0||similar!=null||reference!=null)&&!literalCategory;
+   string context=(advancedSearch?"Advanced":semantic?"AI":"file")+"|"+query+"|"+(similar??"")+"|"+(reference??"")+"|"+favoriteOnly.Checked+"|"+activeCollection;
+   if(facetContext!=context){facetContext=context;UpdateFacetPanel(null);facetBase=new List<Asset>();}
+   // Apply hide filters to all views, including resolution-only and empty queries,
+   // before grouping duplicates so an eligible copy cannot disappear.
+   IEnumerable<Asset> input=data.TextureFilenameOnly?data.Assets.Where(a=>FilenameSearch.Matches(a.Path,query)):data.Assets;
+   if(materialNames!=null)input=input.Where(a=>materialNames.Contains(a.Path));
+   if(AssetCollections.Get(data,activeCollection) is AssetCollection collection){var members=new HashSet<string>(collection.Paths(false),StringComparer.OrdinalIgnoreCase);input=input.Where(a=>members.Contains(a.Path));}
+   if(favoriteOnly.Checked){var saved=new HashSet<string>(data.FavoriteTextures,StringComparer.OrdinalIgnoreCase);input=input.Where(a=>saved.Contains(a.Path));}
+   var results=AssetSearch.Filter(input,advancedSearch||semantic||literalCategory||data.TextureFilenameOnly?"":query,folder,dims,fmts,alpha.SelectedIndex,duplicates.Checked,excludeLod,excludeRadar,plan,(advancedSearch||semantic)&&similar==null&&reference==null?query:null);
+   if(advancedSearch){
+    var analyzed=results.Select(a=>new{Asset=a,Score=AdvancedVisionRanking.Score(advanced.Get(data.GetAdvancedDigest(),AdvancedVision.TextureKey(a)),query)}).Where(x=>x.Score>0).OrderByDescending(x=>x.Score).Select(x=>x.Asset).ToList();
+    results=new HybridTextureSearch(query).Merge(analyzed,analyzed,results,CancellationToken.None);
+    resultFilters.Enabled=true;facetBase=results;UpdateFacetPanel(ResultFacets.FromDescriptions(results,a=>advanced.Get(data.GetAdvancedDigest(),AdvancedVision.TextureKey(a))?.Kind));ApplyResultFacets(preserve);count.Text=results.Count+" matches";status.Text="Advanced AI · cached descriptions and filename evidence";return;
+   }
+   if(data.TextureFilenameOnly)results=FilenameSearch.Rank(results,a=>a.Path,query).ToList();
+   remove.Enabled=!scanning&&folders.SelectedIndex>=0;
+   if(semantic&&results.Count>0){
+    var engine=smart;count.Text="Searching…";resultFilters.Enabled=false;var cts=new CancellationTokenSource();searchToken=cts;var token=cts.Token;
+    if(!preserve)grid.SetItems(new List<Asset>(),false);
+    try{
+     var ranked=await Task.Run(()=>{token.ThrowIfCancellationRequested();string device;return reference!=null?engine.ReferenceTextures(results,reference,token,broad):engine.Search(results,query,similar,excludeLod,excludeRadar,broad,token,(title,n,max)=>{},out device);});
+     if(generation!=searchGeneration||IsDisposed||token.IsCancellationRequested)return;
+     facetBase=ranked;resultFilters.Enabled=true;ApplyResultFacets(preserve);
+     // Render ranking immediately. Facets are computed independently from cached vectors.
+     if(reference==null&&!plan.OcrOnly&&ranked.Count>0){
+      ResultFacets facets;
+      try{facets=await Task.Run(()=>engine.BuildFacets(ranked,token,query));}
+      catch(OperationCanceledException){return;}
+      catch(Exception){facets=ResultFacets.Build(ranked,null,false,token,query);}
+      if(generation!=searchGeneration||IsDisposed||token.IsCancellationRequested)return;
+      UpdateFacetPanel(facets);ApplyResultFacets(true);
+     }else{UpdateFacetPanel(null);ApplyResultFacets(true);}
+     if(reference==null&&!aiBusy&&!scanning&&plan.OcrOnly){
+      int checkedCount=engine.FeatureCount(results,true);
+      if(checkedCount<results.Count)status.Text="Text checked: "+checkedCount.ToString("N0")+" / "+results.Count.ToString("N0")+" · Settings > Analyze visible text";
+     }
+    }catch(OperationCanceledException){}
+    catch(Exception e){if(generation==searchGeneration&&!IsDisposed&&!token.IsCancellationRequested){status.Text="Smart Search: "+e.Message;count.Text="Search failed";resultFilters.Enabled=true;UpdateFacetPanel(null);facetBase=new List<Asset>();grid.SetItems(facetBase,false);}}
+    finally{if(searchToken==cts)searchToken=null;cts.Dispose();}
+   }else{
+    resultFilters.Enabled=true;facetBase=results;
+    if(!data.TextureFilenameOnly&&query.Length>0&&results.Count>0){UpdateFacetPanel(ResultFacets.Build(results,null,false,CancellationToken.None,query));ApplyResultFacets(preserve);}
+    else{UpdateFacetPanel(null);grid.SetItems(results,preserve);count.Text=results.Count.ToString("N0")+(query.Length>0?" matches":" textures");}
+   }
+  }
+  IEnumerable<Asset> Selected(){return grid.Items.Where(a=>grid.Selected.Contains(a.Path));}
+  void UpdateSelection(){
+   List<Asset> selected=Selected().ToList();
+   copy.Enabled=selected.Count>0;open.Enabled=selected.Count==1;
+   if(selected.Count!=1){
+    previewGeneration++;previewKey=null;previewLoaded=false;ReplacePreview(null);
+    detail.Text=selected.Count==0?"Select a texture.":selected.Count+" textures selected";return;
+   }
+   var a=selected[0];string key=a.Path+"|"+a.Modified+"|"+a.Bytes;
+   if(previewKey!=key){previewKey=key;previewLoaded=false;ReplacePreview(grid.PreviewCopy(a));LoadRawPreview(a,++previewGeneration);}
+   else if(!previewLoaded&&preview.Image==null)ReplacePreview(grid.PreviewCopy(a));
+   int n=a.IsAnalyzed()?data.Assets.Count(asset=>asset.Hash==a.Hash):0;
+   detail.Text=Path.GetFileName(a.Path)+"\n\n"+(a.Width>0?a.Width+" × "+a.Height:"Analyzing metadata…")+"  ·  "+a.Format+"\n"+(a.IsAnalyzed()?(a.Transparent?"Transparent pixels":"Opaque"):"Transparency pending")+"\n"+(a.Bytes/1024.0).ToString("N1")+" KiB"+(n>1?"  ·  "+n+" identical files":"")+(string.IsNullOrEmpty(a.LodSource)?"":"\n"+a.LodSource)+"\n\n"+a.Path;
+  }
+  void ReplacePreview(Image image){var old=preview.Image;preview.Image=image;if(old!=null&&old!=image)old.Dispose();}
+  async void LoadRawPreview(Asset a,int generation){
+   Bitmap image=null;await previewSlots.WaitAsync();try{
+    if(IsDisposed||preview.IsDisposed||generation!=previewGeneration)return;
+    var mode=(TextureChannel)Math.Max(0,previewChannel.SelectedIndex);image=await Task.Run(()=>mode==TextureChannel.Original?store.LoadRawPreview(a):TextureWorkbench.Read(a.Path,2048,mode,true,CancellationToken.None));
+   }catch{}finally{previewSlots.Release();}
+   if(IsDisposed||preview.IsDisposed||generation!=previewGeneration){if(image!=null)image.Dispose();return;}
+   if(image!=null){previewLoaded=true;ReplacePreview(image);}
+  }
+  void Copy(){var paths=Selected().Select(a=>a.Path).Where(File.Exists).ToArray();if(paths.Length==0)return;try{var files=new StringCollection();files.AddRange(paths);Clipboard.SetFileDropList(files);status.Text=paths.Length+" file(s) copied to clipboard.";}catch(Exception e){MessageBox.Show(e.Message,"Clipboard");}}
+  async void CopyToFolder(){
+   if(copyingToFolder)return;
+   var paths=Selected().Select(a=>a.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+   if(paths.Length==0)return;
+   {
+    string destination=ExplorerFolderPicker.Choose(this,"Choose a destination for selected textures");if(destination==null)return;
+    try{
+     var conflicts=TextureFolderCopy.HasConflicts(paths,destination);
+     bool keepBoth=false;
+     if(conflicts){
+      var answer=MessageBox.Show(this,"Some selected textures have the same filename or a file with that name already exists.\n\nYes: keep both by adding a number to the copied filename.\nNo: skip conflicting files.\nCancel: do not copy.","Copy textures",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
+      if(answer==DialogResult.Cancel)return;keepBoth=answer==DialogResult.Yes;
+     }
+     copyingToFolder=true;status.Text="Copying "+paths.Length.ToString("N0")+" textures…";
+     var report=await Task.Run(()=>TextureFolderCopy.Copy(paths,destination,keepBoth));
+     if(IsDisposed)return;
+     status.Text=report.Copied.ToString("N0")+" copied · "+report.Skipped.ToString("N0")+" skipped"+(report.Renamed>0?" · "+report.Renamed+" renamed":"")+(report.Errors.Count>0?" · "+report.Errors.Count+" failed":"");
+     if(report.Errors.Count>0)MessageBox.Show(this,"Some textures could not be copied:\n\n"+string.Join("\n",report.Errors.Take(10)),"Copy textures");
+    }catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message,"Copy textures");}
+    finally{copyingToFolder=false;}
+   }
+  }
+  void OpenLocation(){var a=Selected().FirstOrDefault();if(a!=null&&File.Exists(a.Path))try{Process.Start("explorer.exe","/select,\""+a.Path+"\"");}catch(Exception e){MessageBox.Show(e.Message);}}
+  void ShowPreview(Asset a){try{using(var stream=new FileStream(a.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))using(var img=Image.FromStream(stream))using(var window=new Form{Text=Path.GetFileName(a.Path)+"  —  "+a.Width+" × "+a.Height,StartPosition=FormStartPosition.CenterParent,Size=new Size(850,700),BackColor=Theme.Bg})using(var bitmap=new Bitmap(img)){
+   var box=new PixelPreview{Dock=DockStyle.Fill,BackColor=Theme.Bg,Image=bitmap,Repeat=preview.Repeat};window.Controls.Add(box);window.ShowDialog(this);
+  }}catch(Exception e){MessageBox.Show(e.Message,"Preview");}}
+  void AddFolder(){if(scanning)return;{string selected=ExplorerFolderPicker.Choose(this,"Choose a texture library folder");if(selected==null)return;string path=Path.GetFullPath(selected);if(data.Folders.Contains(path,StringComparer.OrdinalIgnoreCase)){status.Text="Folder already added.";return;}data.Folders.Add(path);UpdateLists();StartScan(path);}}
+  void RemoveFolder(){if(scanning||folders.SelectedIndex<0)return;string root=BrowserDefaults.LibraryAt(data.Folders,folders.SelectedIndex);if(root==null)return;if(MessageBox.Show("Remove this folder from the index? Original files will not be deleted.\n\n"+root,"Remove folders",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;data.Folders.Remove(root);data.Assets=data.Assets.Where(a=>!Within(a.Path,root)||data.Folders.Any(f=>Within(a.Path,f))).ToList();UpdateLists();Filter();Save();}
+  void StartScan()=>StartScan(null);
+  async void StartScan(string onlyRoot){
+   if(scanning||data.Folders.Count==0)return;
+   ResetSearch();scanning=true;if(aiBusy&&!aiDownloading){aiRestart=true;aiToken.Cancel();}scanToken=new CancellationTokenSource();var token=scanToken.Token;
+   add.Enabled=remove.Enabled=refresh.Enabled=false;cancel.Enabled=true;progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;status.Text="Discovering files…";
+   var roots=onlyRoot==null?data.Folders.ToList():new List<string>{onlyRoot};var prior=data.Assets.ToList();
+   discoveryIndices=data.Assets.Select((asset,i)=>new{asset.Path,i}).ToDictionary(x=>x.Path,x=>x.i,StringComparer.OrdinalIgnoreCase);discoveryTimer.Start();var discoveryClock=Stopwatch.StartNew();
+   ScanReport result=null;indices=null;resultCount=errorCount=pendingTotal=0;analysisClock=null;
+   try{
+    var log=new Progress<string>(s=>{if(scanning&&!closing&&indices==null)status.Text=s;});
+    result=await Task.Run(()=>store.Discover(roots,prior,token,(n,path)=>((IProgress<string>)log).Report("Discovering "+n.ToString("N0")+" files…"),batch=>discovered.Enqueue(batch),onlyRoot!=null,data.LastGtaRoot,data.LastRawTestPath));
+    token.ThrowIfCancellationRequested();
+    discoveryTimer.Stop();DrainDiscovery();discoveryIndices=null;
+    discoverySeconds=discoveryClock.Elapsed.TotalSeconds;
+    data.Assets=result.Assets;
+    // Show filenames and request visible thumbnails immediately.
+    grid.RetryFailed();UpdateLists();Filter();
+    indices=data.Assets.Select((asset,i)=>new{asset.Path,i}).ToDictionary(x=>x.Path,x=>x.i,StringComparer.OrdinalIgnoreCase);
+    var pending=data.Assets.Where(a=>!a.IsAnalyzed()).ToList();
+    pendingTotal=pending.Count;progress.Style=ProgressBarStyle.Continuous;progress.Maximum=Math.Max(1,pendingTotal);progress.Value=0;
+    analysisClock=Stopwatch.StartNew();status.Text="Found "+data.Assets.Count.ToString("N0")+" in "+discoverySeconds.ToString("0.0")+" s · analyzing metadata…";
+
+    batchTimer.Start();
+    await Task.Run(()=>store.Analyze(pending,token,a=>completed.Enqueue(a),s=>errors.Enqueue(s)));
+    DrainMetadata(false);
+    status.Text="Found "+data.Assets.Count.ToString("N0")+" in "+discoverySeconds.ToString("0.0")+" s · metadata "+analysisClock.Elapsed.TotalSeconds.ToString("0.0")+" s · "+(errorCount+result.Skipped)+" skipped";
+   }catch(OperationCanceledException){
+    DrainDiscovery();DrainMetadata(false);Save();status.Text=indices==null?"Discovery paused; discovered files kept. Rescan to resume.":"Metadata paused. Discovered files and completed metadata kept. Rescan to resume.";
+   }catch(Exception e){DrainMetadata(false);status.Text="Indexing failed: "+e.Message;MessageBox.Show(e.Message,"Indexing failed");}
+   finally{
+    discoveryTimer.Stop();DrainDiscovery();discoveryIndices=null;batchTimer.Stop();if(result!=null){
+     if(result.Warnings.Count>0)try{File.AppendAllLines(Path.Combine(store.DataDir,"scan-warnings.txt"),result.Warnings);}catch{}
+     if(indices!=null)Save();
+    }
+    indices=null;scanToken.Dispose();scanToken=null;scanning=false;add.Enabled=refresh.Enabled=true;remove.Enabled=folders.SelectedIndex>=0;cancel.Enabled=false;progress.Visible=false;
+    if(closing){closing=false;Close();}else if(smartMode&&smart!=null&&smart.Installed&&!aiBusy)StartAI();else if(smartMode&&aiBusy)aiRestart=true;
+   }
+  }
+  void DrainDiscovery(){
+   if(discoveryIndices==null)return;List<Asset> batch;bool changed=false;
+   while(discovered.TryDequeue(out batch))foreach(var asset in batch){int i;if(discoveryIndices.TryGetValue(asset.Path,out i)){data.Assets[i]=asset;}else{discoveryIndices[asset.Path]=data.Assets.Count;data.Assets.Add(asset);}changed=true;}
+   if(changed)Filter(true);
+  }
+  void FooterProgress(string message,int n,int total){
+   status.Text=message;progress.Visible=true;
+   if(total<=0){progress.Style=ProgressBarStyle.Marquee;return;}
+   progress.Style=ProgressBarStyle.Continuous;progress.Maximum=Math.Max(1,total);progress.Value=Math.Min(progress.Maximum,Math.Max(0,n));
+  }
+  void DrainMetadata(bool updateStatus){
+   if(indices==null)return;
+   Asset a;bool changed=false;while(completed.TryDequeue(out a)){int i;if(indices.TryGetValue(a.Path,out i)){data.Assets[i]=a;resultCount++;changed=true;}}
+   string error;var log=new List<string>();while(errors.TryDequeue(out error)){errorCount++;if(errorCount<=100)log.Add(error);}
+   if(log.Count>0)try{File.AppendAllLines(Path.Combine(store.DataDir,"scan-warnings.txt"),log);}catch{}
+   if(changed){UpdateLists();Filter(true);}
+   if(updateStatus){
+    progress.Value=Math.Min(progress.Maximum,resultCount+errorCount);
+
+    status.Text="Found "+data.Assets.Count.ToString("N0")+" in "+discoverySeconds.ToString("0.0")+" s · metadata "+(resultCount+errorCount).ToString("N0")+" / "+pendingTotal.ToString("N0");
+   }
+  }
+  void RestoreWindowPlacement(){
+   // Apply physical window dimensions after WinForms DPI scaling. Center on the
+   // current screen so a disconnected monitor cannot leave the form off-screen.
+   Rectangle work=Screen.FromControl(this).WorkingArea;bool maximize=data.WindowMaximized;
+   Size=BrowserDefaults.RestoreWindowSize(data.WindowWidth,data.WindowHeight,MinimumSize,work.Size,Size);
+   Location=new Point(work.Left+Math.Max(0,(work.Width-Width)/2),work.Top+Math.Max(0,(work.Height-Height)/2));
+   BrowserDefaults.RememberWindowSize(data,Size,maximize);
+   if(maximize)WindowState=FormWindowState.Maximized;
+   windowPlacementReady=true;
+   Resize+=(o,e)=>RememberWindowPlacement();
+  }
+  void RememberWindowPlacement(){
+   if(!windowPlacementReady||WindowState==FormWindowState.Minimized)return;
+   Size normal=WindowState==FormWindowState.Normal?Size:RestoreBounds.Size;
+   if(normal.Width<MinimumSize.Width||normal.Height<MinimumSize.Height)normal=Size.Empty;
+   BrowserDefaults.RememberWindowSize(data,normal,WindowState==FormWindowState.Maximized);
+  }
+  void Save(){try{RememberWindowPlacement();store.Save(data);}catch(Exception e){MessageBox.Show("Could not save library: "+e.Message,"Save error");}}
+  void ClosingForm(object sender,FormClosingEventArgs e){if(copyingToFolder){e.Cancel=true;status.Text="Wait for the current texture copy to finish.";return;}if(searchToken!=null)searchToken.Cancel();if(gtaExtracting){if(!closing&&MessageBox.Show("Cancel extraction and close? Completed files are kept.","Close",MessageBoxButtons.YesNo)!=DialogResult.Yes){e.Cancel=true;return;}closing=true;scanToken?.Cancel();e.Cancel=true;return;}if(aiBusy){if(!aiClosing&&MessageBox.Show("Pause Smart Search and close? Completed batches are kept.","Close",MessageBoxButtons.YesNo)!=DialogResult.Yes){e.Cancel=true;return;}aiClosing=true;aiToken.Cancel();e.Cancel=true;return;}if(scanning){if(!closing&&MessageBox.Show("Pause indexing and close? Completed work will be kept.","Close",MessageBoxButtons.YesNo)!=DialogResult.Yes){e.Cancel=true;return;}closing=true;scanToken.Cancel();e.Cancel=true;return;}Save();}
+  void RelocateLibrary(){
+   if(scanning||aiBusy||gtaExtracting||copyingToFolder){MessageBox.Show(this,"Wait for active indexing or copying to finish.","Relocate library");return;}
+   var roots=data.Folders.Concat(data.ModelFolders).Concat(new[]{data.LastRawTestPath}).Where(x=>!string.IsNullOrEmpty(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+   if(roots.Length==0){MessageBox.Show(this,"Add a library first.","Relocate library");return;}
+   using(var dlg=new Form{Text="Relocate library",Size=new Size(650,150),StartPosition=FormStartPosition.CenterParent,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Theme.Normal}){
+    var choices=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList};choices.Items.AddRange(roots);choices.SelectedIndex=0;
+    var choose=Button("Choose new folder…",()=>dlg.DialogResult=DialogResult.OK);choose.Dock=DockStyle.Bottom;dlg.Controls.Add(choices);dlg.Controls.Add(choose);
+    if(dlg.ShowDialog(this)!=DialogResult.OK)return;string old=(string)choices.SelectedItem;
+    string target=ExplorerFolderPicker.Choose(this,"Choose the new location of the same library");if(target==null)return;target=Path.GetFullPath(target);
+    if(MessageBox.Show(this,"Replace this library path?\n\n"+old+"\n→ "+target+"\n\nFiles will not be moved or deleted. Favorites and project references are updated. The index is then rescanned.","Relocate library",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    try{if(!LibraryRelocation.Apply(data,old,target)){MessageBox.Show(this,"Choose a different folder which is not an existing library or nested inside the old one.","Relocate library");return;}Save();UpdateLists();ResetSearch();modelWorkspace.Rescan();if(projectWorkspace.Visible)showProjectWorkspace?.Invoke();StartScan();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Relocate library");}
+   }
+  }
+  void Settings(){
+   if(gtaExtracting)return;
+   using(var dlg=new Form{Text="Settings",ClientSize=new Size(510,Math.Min(620,Math.Max(320,Screen.FromControl(this).WorkingArea.Height-110))),MinimumSize=new Size(440,320),ShowInTaskbar=false,StartPosition=FormStartPosition.CenterParent,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Theme.Normal,FormBorderStyle=FormBorderStyle.Sizable,MaximizeBox=false,MinimizeBox=false}){
+    var p=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(15),AutoScroll=true};
+    p.Controls.Add(new Label{Text="AI model",Font=Theme.Heading,AutoSize=true});
+    p.Controls.Add(new Label{Text="Normal AI — SigLIP 2",AutoSize=false,Width=420,Height=24,ForeColor=Theme.Muted});
+    var desc=new Label{AutoSize=false,Width=420,Height=160,ForeColor=Theme.Muted};p.Controls.Add(desc);
+    var gpu=new CheckBox{Text="Use GPU acceleration",Checked=data.Gpu,AutoSize=true};
+    void Describe(){try{using(var engine=new SmartSearch(store.Root,"High Quality",gpu.Checked)){desc.Text="Local visual search for both workspaces. Existing Normal AI index is reused.\nFull optional download: "+(engine.FullDownloadSize/1000000.0).ToString("N0")+" MB.\n"+(engine.Installed?"Installed; saved index retained.":"Remaining download: "+(engine.DownloadSize/1000000.0).ToString("N0")+" MB.")+" No manual runtime installation.";}}catch(Exception){desc.Text="Local AI; filename search works without a model.";}}
+    gpu.CheckedChanged+=(o,e)=>Describe();p.Controls.Add(gpu);Describe();
+    p.Controls.Add(new Label{Text="Optional analysis (cached; never runs automatically)",AutoSize=true,Margin=new Padding(0,16,0,0)});
+    string scope=BrowserDefaults.LibraryAt(data.Folders,folders.SelectedIndex);
+    var scopeLabel=new Label{Text=scope==null?"Scope: All folders":"Scope: "+Path.GetFileName(scope),AutoSize=false,Width=420,Height=24,ForeColor=Theme.Muted};p.Controls.Add(scopeLabel);
+    bool canAnalyze=smartMode&&!manualAnalysis&&!scanning;
+    var ocr=Button("Analyze visible text",()=>{dlg.Close();StartManualAnalysis("text",scope);});ocr.Width=240;ocr.Dock=DockStyle.None;ocr.Enabled=canAnalyze;p.Controls.Add(ocr);
+    p.Controls.Add(new Label{Text="GTA San Andreas",AutoSize=true,Margin=new Padding(0,16,0,0)});
+    var generate=Button("Generate GTA asset library",()=>{dlg.Close();GenerateGtaLibrary();});generate.Width=260;generate.Dock=DockStyle.None;generate.Enabled=!scanning&&!aiDownloading&&!manualAnalysis;p.Controls.Add(generate);
+    p.Controls.Add(new Label{Text="Portable data and thumbnail cache",AutoSize=true,Margin=new Padding(0,20,0,0)});
+    var folderButton=Button("Open application data folder",()=>Process.Start("explorer.exe",store.Root));folderButton.Width=260;folderButton.Dock=DockStyle.None;p.Controls.Add(folderButton);var relocate=Button("Relocate library…",()=>{dlg.Close();RelocateLibrary();});relocate.Width=260;relocate.Dock=DockStyle.None;relocate.Enabled=!scanning&&!aiBusy&&!gtaExtracting;p.Controls.Add(relocate);
+    var ok=Button("Save settings",async()=>{bool useGpu=gpu.Checked;dlg.Close();if(await ApplyTier("Normal",useGpu)&&smart!=null&&!smart.Installed)ToggleSmart();});ok.Width=180;ok.Height=34;ok.Dock=DockStyle.None;ok.BackColor=Theme.Selected;
+    var footer=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,WrapContents=false,Padding=new Padding(8,6,8,6),BackColor=Theme.Bg};
+    var cancelSettings=Button("Cancel",()=>dlg.Close());cancelSettings.Width=90;cancelSettings.Height=34;cancelSettings.Dock=DockStyle.None;footer.Controls.Add(ok);footer.Controls.Add(cancelSettings);
+    var layout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=Padding.Empty};layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,54));layout.Controls.Add(p,0,0);layout.Controls.Add(footer,0,1);dlg.Controls.Add(layout);
+    // Keep every section within the scrolling viewport, including on narrow/high-DPI windows.
+    var widths=p.Controls.Cast<Control>().Where(c=>!c.AutoSize).ToDictionary(c=>c,c=>c.Width);
+    Action fit=()=>{int width=Math.Max(120,p.ClientSize.Width-p.Padding.Horizontal-SystemInformation.VerticalScrollBarWidth-12);foreach(var pair in widths)pair.Key.Width=Math.Min(pair.Value,width);};
+    p.SizeChanged+=(o,e)=>fit();dlg.Shown+=(o,e)=>fit();dlg.AcceptButton=ok;dlg.CancelButton=cancelSettings;dlg.ShowDialog(this);
+   }
+  }
+  async void GenerateGtaLibrary(){
+   if(scanning||aiDownloading||manualAnalysis)return;
+   string root,output;
+   root=ExplorerFolderPicker.Choose(this,"Choose the GTA San Andreas installation folder (contains models and data)",GtaImport.DetectRoot(data.LastGtaRoot));if(root==null)return;
+   if(!GtaImport.ValidRoot(root)){MessageBox.Show(this,"Select a classic GTA SA folder containing models\\gta3.img.","GTA extraction");return;}
+   string parent=ExplorerFolderPicker.Choose(this,"Choose a destination parent folder for a new GTA SA Assets folder");if(parent==null)return;output=GtaImport.NewOutput(parent,true);
+   if(Within(output,root)||string.Equals(output,root,StringComparison.OrdinalIgnoreCase)){MessageBox.Show(this,"Choose a destination outside the GTA installation.","GTA extraction");return;}
+   if(MessageBox.Show(this,"Generate the GTA asset library?\n\nStage 1: extract all supported DFF/TXD entries from detected GTA IMG archives.\nStage 2: automatically export supported textures as PNG.\n\nThis may use several GB of disk space. AI is temporarily paused; the new library is not automatically indexed. Extraction runs in the background with short batch pauses and CPU, disk-space and responsiveness monitoring. Cancel keeps completed files.\n\nOutput: "+output,"GTA extraction",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   showTextureWorkspace?.Invoke();bool resumeAI=data.CaptureAIResume(smartMode);data.LastGtaRoot=root;Save();scanning=true;gtaExtracting=true;aiRestart=false;queuedAnalysis=null;smartMode=false;
+   if(searchToken!=null)searchToken.Cancel();searchGeneration++;debounce.Stop();
+   if(aiBusy)aiToken?.Cancel();
+   // Stop resident inference processes before starting either extraction phase.
+   if(smart!=null)smart.Dispose();
+   smartButton.Enabled=false;UpdateSmartControls();
+   scanToken=new CancellationTokenSource();var token=scanToken.Token;add.Enabled=remove.Enabled=refresh.Enabled=false;cancel.Enabled=true;FooterProgress("Suspending AI before extraction…",0,0);
+   var report=new Progress<Tuple<string,int,int>>(v=>{if(gtaExtracting&&!closing)FooterProgress(v.Item1,v.Item2,v.Item3);});
+   GtaImportResult raw=null,png=null;string outcome=null;long heartbeat=Stopwatch.GetTimestamp();
+   using(var beat=new TimerAlias{Interval=250}){
+    beat.Tick+=(o,e)=>Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());
+    Func<bool> responsive=()=>Stopwatch.GetTimestamp()-Interlocked.Read(ref heartbeat)<3L*Stopwatch.Frequency;
+    Action<string,int,int> update=(title,n,total)=>((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create(title,n,total));
+    try{
+     var wait=Stopwatch.StartNew();
+     while(aiBusy||searchToken!=null){token.ThrowIfCancellationRequested();if(wait.ElapsedMilliseconds>10000)throw new IOException("AI did not stop in time. No extraction was started.");await Task.Delay(100,token);}
+     token.ThrowIfCancellationRequested();Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());beat.Start();
+     FooterProgress("Stage 1 · Extracting IMG files…",0,0);
+     raw=await Task.Run(()=>GtaExtractionWorker.Run(Application.ExecutablePath,root,output,false,token,update,responsive,true));
+     token.ThrowIfCancellationRequested();
+     data.LastRawTestPath=output;
+     // Distinct phase and timing report; automatic transition only after successful raw extraction.
+     if(raw.Dictionaries>0){
+      FooterProgress("Stage 2 · Extracting PNGs…",0,0);
+      Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());
+      string pngOutput=GtaPngTest.NewOutput(output,true);
+      png=await Task.Run(()=>GtaExtractionWorker.Run(Application.ExecutablePath,output,pngOutput,true,token,update,responsive,true));
+     }
+     outcome="Extraction complete · "+raw.Models+" DFF · "+raw.Dictionaries+" TXD · "+(png?.Textures??0)+" PNG · "+(raw.Warnings+(png?.Warnings??0))+" warnings";
+    }catch(OperationCanceledException){outcome="Extraction cancelled · completed files kept in "+output;}
+    catch(Exception e){outcome="Extraction stopped: "+e.Message;}
+    finally{
+     beat.Stop();scanning=false;gtaExtracting=false;scanToken.Dispose();scanToken=null;cancel.Enabled=false;progress.Visible=false;add.Enabled=refresh.Enabled=true;remove.Enabled=folders.SelectedIndex>=0;smartButton.Enabled=true;
+     if(closing){data.ApplyAIResume(resumeAI);closing=false;Close();}
+     else{
+      // Restore the exact preference captured before the temporary pause.
+      // Recreate the disposed inference controller and update the button before
+      // displaying the completion report, but defer new work until it closes.
+      data.ApplyAIResume(resumeAI);
+      aiResumeDeferred=true;
+      InitializeAI(false);Save();
+      string aiStatus=smartMode?"AI enabled; indexing resumes after this report closes.":(resumeAI?"AI model unavailable; check Smart Search settings.":"AI remains disabled (your previous setting).");
+      status.Text=outcome;
+      try{MessageBox.Show(this,outcome+"\n\nOutput: "+output+"\nNo library has been added or analyzed. "+aiStatus,"GTA extraction");}finally{aiResumeDeferred=false;}
+      if(!IsDisposed){Filter();if(smartMode){if(aiBusy)aiRestart=true;else StartAI();}}
+     }
+    }
+   }
+  }
+  void InitializeAI(bool activate=true){
+   searchGeneration++;similarHash=null;if(smart!=null)smart.Dispose();smart=null;smartMode=false;
+   try{if(!data.StrongMode)smart=new SmartSearch(store.Root,data.SearchQuality,data.Gpu){DevelopmentFeedback=Program.DevelopmentMode};smartMode=smart!=null&&smart.Installed&&data.AIEnabled;}
+   catch(Exception e){status.Text="Smart Search unavailable: "+e.Message;}
+   UpdateSmartControls();if(!activate)return;Filter();if(data.StrongMode){status.Text="Strong AI · use Advanced AI to analyze assets";if(!scanning)progress.Visible=false;return;}if(smartMode&&!scanning)StartAI();else{if(smart!=null&&!smart.Installed)status.Text="Get Smart Search to enable visual searches · filename search remains available.";else if(smart!=null&&!smartMode)status.Text="AI disabled · filename search";if(!scanning)progress.Visible=false;}
+  }
+  void UpdateSmartControls(){
+   if(filenameModeButton!=null)filenameModeButton.BackColor=data.TextureFilenameOnly?Theme.Selected:Theme.Panel;
+   smartButton.Text=gtaExtracting?"AI paused":aiDownloading?"Cancel download":data.StrongMode?"Strong AI…":(smart!=null&&smart.Installed?(smartMode?"AI enabled":"AI disabled"):"Get Smart Search");
+   smartButton.BackColor=smartMode||data.StrongMode?Theme.Selected:Theme.Control;modelWorkspace?.SearchModeChanged(smartMode);
+   hideLod.Enabled=true;hideRadar.Enabled=true;
+   if(search.IsHandleCreated)SendMessage(search.Handle,0x1501,new IntPtr(1),materialNames!=null?"Model material textures · type to search":data.TextureFilenameOnly?"Search literal filename…":data.AdvancedTextures?"Search analyzed descriptions…":smartMode?(referenceImage!=null?"Reference: "+Path.GetFileName(referenceImage):similarHash!=null?"Similar textures · type to start a new search":"Search textures by appearance…"):"Search filenames…");
+  }
+  async void ToggleSmart(){
+   if(gtaExtracting)return;if(data.StrongMode){OpenAdvanced();return;}if(smart==null)return;
+   if(aiDownloading){aiToken.Cancel();return;}
+   if(smart.Installed){
+    smartMode=!smartMode;data.AIEnabled=smartMode;similarHash=null;Save();
+    if(!smartMode){queuedAnalysis=null;aiRestart=false;if(aiBusy)aiToken.Cancel();status.Text="AI disabled · filename search";if(!scanning)progress.Visible=false;}
+    else if(aiBusy)aiRestart=true;
+    UpdateSmartControls();Filter();if(smartMode&&!aiBusy&&!scanning)StartAI();return;
+   }
+   if(MessageBox.Show("Download "+data.SearchQuality+" Smart Search?\n\nApproximately "+(smart.DownloadSize/1000000.0).ToString("N0")+" MB. The model and portable runtime are stored next to the app. No textures are uploaded.","Download Smart Search",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   aiBusy=true;aiDownloading=true;aiToken=new CancellationTokenSource();var token=aiToken.Token;var engine=smart;UpdateSmartControls();
+   var report=new Progress<string>(v=>{if(!IsDisposed&&aiBusy)status.Text=v;});
+   try{await Task.Run(()=>engine.Install(token,v=>((IProgress<string>)report).Report(v)));smartMode=true;data.AIEnabled=true;Save();status.Text="Smart Search downloaded and verified.";}
+   catch(OperationCanceledException){status.Text="Download paused. Completed files retained.";}
+   catch(Exception ex){status.Text="Download failed: "+ex.Message;MessageBox.Show(ex.Message,"Smart Search download");}
+   finally{aiDownloading=false;aiBusy=false;aiToken.Dispose();aiToken=null;UpdateSmartControls();if(aiClosing){aiClosing=false;Close();}else if(smartMode){Filter();StartAI();}}
+  }
+  async void StartAI(){
+   if(aiBusy||!smartMode||smart==null||!smart.Installed||scanning||aiResumeDeferred)return;
+   var engine=smart;aiRestart=false;aiBusy=true;aiToken=new CancellationTokenSource();var token=aiToken.Token;UpdateSmartControls();
+   var assets=AiIndexPlan.Select(data.Assets,hideLod.Checked,hideRadar.Checked);
+   FooterProgress("Preparing local search…",0,0);
+   var lastRefresh=Stopwatch.StartNew();
+   var report=new Progress<Tuple<string,int,int>>(v=>{if(!IsDisposed&&aiBusy&&smartMode&&!scanning){FooterProgress(v.Item1,v.Item2,v.Item3);
+    if(lastRefresh.ElapsedMilliseconds>=1800&&searchToken==null&&(search.Text.Trim().Length>0||similarHash!=null)){lastRefresh.Restart();Filter(true);}
+   }});
+   Action<string,int,int> featureProgress=(title,n,total)=>((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create(title+(total>0?" · "+n.ToString("N0")+" / "+total.ToString("N0"):""),n,total));
+   try{
+    bool useGpu=data.Gpu;
+    await Task.Run(()=>{engine.Load();engine.LoadFeatureCaches();
+     featureProgress("Cached analysis loaded",0,0);
+     var pending=assets.Where(a=>!engine.Has(a.Hash)).ToList();int done=assets.Count-pending.Count,failed=0;
+     if(pending.Count>0)((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create("AI indexed "+done.ToString("N0")+" / "+assets.Count.ToString("N0"),done,assets.Count));
+     int batchSize=useGpu?32:8,initial=done;var watch=Stopwatch.StartNew();double nextReport=0,prepMs=0,inferMs=0;string device="";
+     try{for(int i=0;i<pending.Count;i+=batchSize){token.ThrowIfCancellationRequested();var batch=pending.Skip(i).Take(batchSize).ToList();double preparation,inference;int n=engine.Index(batch,out device,out preparation,out inference);prepMs+=preparation;inferMs+=inference;done+=n;failed+=batch.Count-n;
+      double seconds=watch.Elapsed.TotalSeconds;
+      if(seconds>=nextReport||i+batchSize>=pending.Count){nextReport=seconds+.5;double rate=(done-initial)/Math.Max(.001,seconds);string eta=rate>0?" · "+TimeSpan.FromSeconds(Math.Min(359999,(assets.Count-done-failed)/rate)).ToString(@"hh\:mm\:ss")+" left":"";
+       ((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create("AI indexed "+done.ToString("N0")+" / "+assets.Count.ToString("N0")+" · "+rate.ToString("0.0")+"/s · "+device+eta+(failed>0?" · "+failed+" skipped":""),done+failed,assets.Count));
+      }
+     }}finally{if(done>initial||failed>0)engine.SaveIndexTiming(done-initial,failed,watch.Elapsed.TotalMilliseconds,prepMs,inferMs,device);}
+     token.ThrowIfCancellationRequested();
+     // Older cached vectors may not yet have color data; new images already have both.
+     engine.PrepareFeatures(assets,false,token,featureProgress);
+     // Do not load a second GPU model during the heavy image pass. Searches can still initialize it on demand.
+     if(assets.Count>0)try{engine.WarmText(token);}catch(OperationCanceledException){throw;}catch(Exception){}
+    });
+    if(!scanning&&smartMode)status.Text="AI ready · "+assets.Count(a=>engine.Has(a.Hash)).ToString("N0")+" visual · "+engine.FeatureCount(assets,false).ToString("N0")+" color · "+engine.FeatureCount(assets,true).ToString("N0")+" text checked";
+   }catch(OperationCanceledException){if(!scanning)status.Text=smartMode?"AI indexing paused":"AI disabled · progress saved";}
+   catch(Exception e){if(!scanning)status.Text="AI indexing failed: "+e.Message;MessageBox.Show(e.Message,"Smart Search indexing");}
+   finally{aiBusy=false;if(!scanning)progress.Visible=false;aiToken.Dispose();aiToken=null;UpdateSmartControls();if(aiClosing){aiClosing=false;Close();}else if(smartMode&&!aiResumeDeferred){Filter(true);if(aiRestart&&!scanning)StartAI();else if(!scanning&&queuedAnalysis!=null){string job=queuedAnalysis,scope=queuedScope;queuedAnalysis=null;StartManualAnalysis(job,scope,false);}}}
+  }
+  async void StartManualAnalysis(string mode,string scope,bool confirm=true){
+   if(mode!="text"||scanning||manualAnalysis||!smartMode||smart==null||!smart.Installed)return;
+   var assets=data.Assets.Where(a=>a.IsAnalyzed()&&(scope==null||Within(a.Path,scope))).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
+   if(assets.Count==0){status.Text="No analyzed textures in this library.";return;}
+   string title="Visible text";
+   if(confirm&&MessageBox.Show("Analyze visible text using one OCR thread?\n\nScope: "+(scope==null?"All folders":scope)+"\n"+assets.Count.ToString("N0")+" unique textures. You can browse and cancel.",title,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   if(aiBusy){queuedAnalysis=mode;queuedScope=scope;status.Text=title+" queued · starts after current visual indexing";return;}
+   var engine=smart;aiBusy=true;manualAnalysis=true;aiRestart=false;aiToken=new CancellationTokenSource();var token=aiToken.Token;cancel.Enabled=true;UpdateSmartControls();
+   FooterProgress("Preparing "+title.ToLowerInvariant()+"…",0,0);
+   var clock=Stopwatch.StartNew();
+   var report=new Progress<Tuple<string,int,int>>(v=>{if(!IsDisposed&&manualAnalysis&&smartMode&&!scanning){
+    FooterProgress(v.Item1,v.Item2,v.Item3);
+    if(clock.ElapsedMilliseconds>=2000&&searchToken==null&&search.Text.Trim().Length>0){clock.Restart();Filter(true);}
+   }});
+   Action<string,int,int> update=(name,n,total)=>((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create(name+(total>0?" · "+n.ToString("N0")+" / "+total.ToString("N0"):""),n,total));
+   int done=0,total=assets.Count;
+   try{
+    await Task.Run(()=>{engine.LoadFeatureCaches();engine.PrepareFeatures(assets,true,token,update);done=engine.FeatureCount(assets,true);});
+    if(!scanning)status.Text=title+" ready · "+done.ToString("N0")+" / "+total.ToString("N0")+" checked";
+   }catch(OperationCanceledException){if(!scanning)status.Text=title+" paused · completed checks saved";}
+   catch(Exception e){if(!scanning)status.Text=title+" failed: "+e.Message;}
+   finally{manualAnalysis=false;aiBusy=false;if(!scanning){progress.Visible=false;cancel.Enabled=false;}aiToken.Dispose();aiToken=null;UpdateSmartControls();if(aiClosing){aiClosing=false;Close();}else if(smartMode){Filter(true);if(aiRestart&&!scanning)StartAI();}}
+  }
+  void InspectTextureTags(){var a=Selected().FirstOrDefault();var engine=smart;if(a==null)return;AiAssetInfo.Open(this,Path.GetFileName(a.Path),engine!=null&&smartMode?(Func<string[]>)(()=>engine.InspectTags(a,null,CancellationToken.None)):null,null,null);}
+  void AddToCollection(){projectWorkspace.RememberProject(CollectionDialog.Open(this,data,false,projectWorkspace.ActiveId,Selected().Select(a=>a.Path).ToArray(),Save,true));Filter(true);}
+  void OpenCollections(){showProjectWorkspace?.Invoke();}
+  void RevealProjectTexture(string path){
+   ClearFiltersCore(false);Filter();
+   if(grid.SelectPath(path))return;
+   updating=true;try{duplicates.Checked=false;hideLod.Checked=false;hideRadar.Checked=false;}finally{updating=false;}Filter();
+   if(!grid.SelectPath(path))MessageBox.Show(this,"This texture is no longer indexed. Add its library or rescan.","Projects");
+  }
+  bool changingTier;
+  async Task<bool> ApplyTier(string tier,bool gpu){
+   if(changingTier||gtaExtracting||scanning)return false;bool strong=tier=="Strong";string quality=strong?data.SearchQuality:PortableVisionPlan.StandardQuality(tier);
+   if(strong==data.StrongMode&&quality==data.SearchQuality&&gpu==data.Gpu)return true;
+   changingTier=true;try{
+    if(aiBusy){if(aiDownloading){MessageBox.Show(this,"Wait for the current model download, or cancel it first.");return false;}smartMode=false;aiRestart=false;queuedAnalysis=null;aiToken?.Cancel();searchToken?.Cancel();UpdateSmartControls();status.Text="Pausing previous AI index…";for(int i=0;i<300&&aiBusy;i++)await Task.Delay(100);if(aiBusy){status.Text="Previous AI index is still pausing. Try again shortly.";return false;}}
+    if(IsDisposed)return false;data.StrongMode=strong;data.AdvancedTextures=data.AdvancedModels=strong;data.AdvancedModel=PortableVisionPlan.Model;data.SearchQuality=quality;data.Gpu=gpu;data.AIEnabled=true;Save();InitializeAI();modelWorkspace.RefreshSearchMode();return true;
+   }finally{changingTier=false;}
+  }
+  async void OpenAdvanced(){if(!Program.DevelopmentMode)return;if(projectWorkspace.Visible){MessageBox.Show(this,"Open the Textures or Models workspace to analyze assets.","Advanced AI");return;}if(gtaExtracting||scanning||changingTier){MessageBox.Show(this,"Wait for the current operation to finish.");return;}bool models=modelWorkspace.Visible;var selected=models?modelWorkspace.AdvancedSelected():Selected().Select(advanced.Target).ToArray();var visible=models?modelWorkspace.AdvancedVisible():grid.Items.Select(advanced.Target).ToArray();if(!data.StrongMode){if(MessageBox.Show(this,"Switch both workspaces to Strong AI? Existing Normal/Light indexes are retained. Strong search shows analyzed assets only.","Strong AI",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;if(!await ApplyTier("Strong",data.Gpu))return;}
+   if(models){modelWorkspace.OpenAdvancedDialog(selected,visible);return;}
+   AdvancedVisionDialog.Open(this,advanced,data,false,selected,()=>visible,()=>data.Assets.Select(advanced.Target).ToArray(),Save);Filter();
+  }
+  void ToggleFavorites(){var paths=Selected().Select(a=>a.Path).ToArray();if(paths.Length==0)return;bool remove=paths.All(x=>data.FavoriteTextures.Contains(x,StringComparer.OrdinalIgnoreCase));foreach(var path in paths){data.FavoriteTextures.RemoveAll(x=>string.Equals(x,path,StringComparison.OrdinalIgnoreCase));if(!remove)data.FavoriteTextures.Add(path);}Save();if(favoriteOnly.Checked)Filter(true);status.Text=(remove?"Removed from favorites: ":"Added to favorites: ")+paths.Length;}
+  void ChooseReference(){if(!smartMode||smart==null){MessageBox.Show(this,"Enable an installed AI engine first.","Reference image");return;}using(var dialog=new OpenFileDialog{Title="Choose a reference image",Filter="Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.tif;*.tiff",CheckFileExists=true}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;updating=true;try{search.Clear();data.TextureFilenameOnly=false;similarHash=null;materialNames=null;referenceImage=dialog.FileName;}finally{updating=false;}UpdateSmartControls();Filter();}}
+  void FindSimilar(){
+   var a=Selected().FirstOrDefault();if(a==null)return;
+   if(smart==null||!smart.Installed){ToggleSmart();return;}
+   if(!smartMode){status.Text="Enable AI to find similar textures.";return;}
+   if(!smart.Has(a.Hash)){status.Text="This texture has not been indexed yet.";return;}
+   data.TextureFilenameOnly=false;referenceImage=null;materialNames=null;updating=true;debounce.Stop();search.Clear();similarHash=a.Hash;updating=false;searchGeneration++;
+   UpdateSmartControls();Filter();
+  }
+  protected override void WndProc(ref Message m){
+   if(m.Msg==0x0112&&((long)m.WParam&0xFFF0)==0xF100&&m.LParam==IntPtr.Zero)return;
+   base.WndProc(ref m);
+  }
+  sealed class AltMenuFilter:IMessageFilter{
+   readonly MainForm form;readonly BareAltState state=new BareAltState();
+   public AltMenuFilter(MainForm f){form=f;}
+   public bool PreFilterMessage(ref Message m){
+    if(Form.ActiveForm!=form){state.Reset();return false;}
+    if(m.Msg==0x104||m.Msg==0x100||m.Msg==0x105||m.Msg==0x101)
+     return state.Key(m.Msg==0x104||m.Msg==0x100,m.WParam.ToInt32(),(Control.ModifierKeys&Keys.Control)!=0);
+    return false;
+   }
+  }
+  sealed class TimerAlias:System.Windows.Forms.Timer{}
+ }
+}

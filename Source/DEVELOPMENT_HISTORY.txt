@@ -1,0 +1,813 @@
+THOR'S GTA ASSET BROWSER v0.41 — Final feature polish
+Portable Windows application
+
+CURRENT RELEASE: v0.41
+- Official name: Thor's GTA Asset Browser. The executable remains
+  AssetLibrary.exe so existing shortcuts and portable folders still work.
+- Model preview: Copy collision copies a standalone matching COL record
+  to the Windows file clipboard. Paste it in Explorer with Ctrl+V.
+  Searches embedded DFF and multi-record collision archives as before.
+  If several records match, choose one. No save dialog or success
+  confirmation; the status bar reports whether a collision was copied.
+  Clipboard packages are retained under Data for subsequent pasting.
+- Export textures: removed the resampling selector. Resized PNGs use
+  smooth resampling; original resolution and channel choices remain.
+- Normal AI search combines visual ranking with filename evidence.
+  Existing visual matches stay first. Verified, credible name matches
+  can recover candidates that fell below the relative score cutoff.
+  Strong filename evidence also restores direct sand/grass/dirt/sidewalk
+  and ground blend names even when not returned by the visual model.
+  Sandstone, sandwich, sandbag, clothing, walls and other conflicting
+  keywords are not automatically rescued as sand. This is a conservative
+  heuristic, not a guarantee of correct semantic classification.
+  Road retains visual eligibility and marked-road priority; color queries,
+  protected shoe searches, OCR, image similarity and reference-image
+  searches are not changed by filename rescue. Identical-texture groups
+  prefer a credible matching name, without bypassing other filters.
+  By filename remains literal. Strong's cached-description mode also
+  includes strong filename matches, without requiring new indexing.
+- No new AI download or index rebuild. Normal remains recommended.
+  Strong remains experimental (9B comparison incomplete).
+- Upgrade: replace the application files INCLUDING SmartSearch, while
+  retaining Data and Cache. Source and existing file format unchanged.
+- Development verification: 368 automated checks passed. Windows UI,
+  clipboard operations and actual GTA assets require a local test.
+
+RELEASE CANDIDATE GATE
+  1. Verify upgrade from v0.40 and first/second launch.
+  2. Verify named materials, visual-only matches, and literal mode.
+  3. Verify both building and embedded vehicle collisions via Explorer paste.
+  4. Verify batch exports, preview alpha and model/texture data links.
+  5. Confirm installation in a fresh writable folder and no required
+     AI/runtime download unless user enables it.
+  6. Freeze new features; fix release-blocking crashes and data loss only.
+
+HISTORICAL RELEASE NOTES (older versions; controls may have changed)
+v0.40 (supersedes historical instructions below)
+- Texture thumbnails carry a Seamless label with horizontal, vertical or
+  both arrows when the edge-continuity heuristic estimates a match.
+  Confirm with Tile preview in the ordinary texture preview panel.
+  Alpha checkerboard is white/light gray. Preview can show RGBA, RGB,
+  alpha and individual color channels.
+- Select textures, right-click Export textures… to batch export PNG.
+  No separate texture workbench needed. Model and texture workbench
+  entry points are hidden for now; source files are unchanged.
+- AI information… unifies indexed tags and saved advanced descriptions.
+  Advanced analysis remains optional. No extra inference on inspection.
+- Model/texture cross-navigation prefers the associated texture dictionary
+  and exact extracted texture paths instead of matching all names.
+- Extract collision… in the model preview searches embedded DFF collision,
+  registered libraries and the detected GTA installation for named records
+  in COL/COL2/COL3/COL4 archives (including IMG entries). It writes only
+  the chosen collision record, not the entire archive. This is extraction,
+  not collision generation.
+- Save model preview PNG renders with a transparent background. Existing
+  raster alpha-test behavior for model texture cutouts is unchanged.
+- Settings > Relocate library… updates stored library, project and favorite
+  paths after the user moves the files; it then rescans. It does not move
+  or delete assets. Pick the new location of the same library.
+- AI development: 55 additional CC0 maps labeled from publisher metadata,
+  plus 48 previous references (103 development examples; separate earlier
+  48-image holdout). Sand and sidewalk reference ranking improved on the
+  small material holdout: AP 0.457 -> 0.593 and 0.254 -> 0.412 respectively
+  for equal rank fusion. The eligibility filters, marked-road ordering,
+  dirt ranking, existing vector index and model download remain unchanged.
+  This is reference-based ranking, not a fine-tuned neural model. Source
+  provenance and scores are in SmartSearch/material-development-v2.json.
+- Strong still experimental; Qwen3.5 9B download timed out before the
+  comparison could run. Normal is recommended; no new weights bundled.
+- Upgrade: replace the application files INCLUDING SmartSearch, while
+  retaining Data and Cache. No external runtime installation required.
+- Development verification: 359 checks pass, including synthetic collision,
+  seamless-axis, lookup, relocation and transparent render tests.
+  Windows UI and actual GTA assets require a local test.
+
+HISTORICAL RELEASE NOTES (older versions; controls may have changed)
+v0.39
+- Texture workbench: select one or several texture files, right-click
+  Open texture workbench. Browse up to four at once (Previous / Next
+  for further selections), single / 3x3 / 5x5 tiling, RGBA, RGB,
+  alpha and individual R/G/B channels. Source files are not changed.
+- Export selected textures: exports all selected textures as PNG to
+  your chosen folder, using the current channel and original size or
+  a maximum long edge of 2048/1024/512/256/128. No upscaling; preserves
+  aspect ratio. Smooth or nearest pixel. Filename collisions use
+  numbered names; no overwrite. Tiling is a preview only.
+- Model workbench: select one or more DFFs, right-click Compare /
+  inspect models. Compare four at once with interactive previews,
+  textured, unlit and wireframe modes, and optional linked camera views.
+  Each model texture preview is capped at 1024 for comparison speed,
+  texture-only previews at 2048; PNG export uses source pixels.
+- Projects: select mixed assets and Open workbench; export the whole
+  project using Export project. Creates a fresh named folder with
+  Textures and Models; separate model folders retain model names,
+  associated TXDs and extracted texture files according to existing
+  Copy with textures rules (no shared vehicle.txd). Project assets.tsv
+  describes copied assets, missing sources and dependency warnings.
+  Export is cancellable; completed files remain. This is a package
+  export, not an automatic project import or full library backup.
+- Normal AI: simple road searches prioritize accepted roads with likely
+  solid/dashed yellow/white road paint. No new download or image-index
+  rebuild. Specific searches such as dirt road are not forced to favor
+  paint. Sidewalk gets an extra competing-use prompt bank and reference
+  agreement test. Sand and dirt ranking are intentionally unchanged.
+- Upgrade: replace the application files, retain Data / Cache.
+  No Ollama, third-party installation, or bundled neural weights.
+
+Development checks: dt_road.png in the previously supplied development
+sample scored +0.017 as marked vs plain asphalt/dirt/other striping
+(threshold +0.008). This is prompt-level evidence, not a measured
+end-to-end search improvement. Four small external pavement examples
+in the previous reference development set informed the sidewalk rule.
+Windows/GTA visual performance and UI remain to be tested.
+
+================================================================================
+PREVIOUS RELEASE DETAILS (v0.38)
+THOR'S ASSET LIBRARY v0.38 — Projects and reference-assisted AI
+Portable Windows application
+
+CURRENT RELEASE: v0.38
+- Collections renamed Projects. Existing collection data is retained.
+  Projects is a separate workspace in the top selector, with a combined
+  texture/model grid, All assets/Models/Textures, filename search,
+  resizable preview, multiselect and copy/remove/open-in-library commands.
+  Right-click Add to project in either library to add without moving files.
+- Normal AI uses a 37 KB reference bank of 48 labeled CC0 textures,
+  with reference-assisted ordering for road, sidewalk, sand and dirt.
+  Existing strict relevance eligibility is unchanged; Broader may recover
+  verified candidates that were below the relative ranking cutoff.
+  Other queries remain on the existing ranking, after comparative testing.
+- More specific dynamic filters for sand blends, wood, metals and stone.
+- Light AI is legacy only; current Light users retain their index and
+  can switch to Normal explicitly. Normal remains recommended. Strong
+  remains experimental and optional, not proven more accurate overall.
+- No new AI download or intentional index rebuild for Normal. Preserve
+  Data and Cache when replacing app files. No Ollama or separate install.
+- See SmartSearch/REFERENCE_BENCHMARK.txt for measured scope and limitations.
+
+Verification: WinExe compiled against .NET Framework 4.8 references;
+333 automated non-UI checks passed. Windows interactions, actual GTA
+library search and model previews still need hands-on verification.
+
+================================================================================
+PREVIOUS RELEASE DETAILS (v0.37)
+THOR'S ASSET LIBRARY v0.37 — Library organization and settings
+Portable Windows application
+
+CURRENT RELEASE: v0.37
+- Both workspaces keep actual libraries immediately below All libraries;
+  Remove library follows the folder list. Favorites, Collections and AI
+  tools are below the library controls.
+- By filename replaces Filename in both workspaces.
+- Settings now has a fixed Save settings / Cancel footer; scroll the
+  contents separately, or resize the dialog. Strong is explicitly
+  experimental, pending comparative testing.
+- Collections are optional named groups of existing indexed assets, not
+  new folders or copies. They can span multiple libraries and contain
+  both textures and models. Favorites remain one bookmark list per
+  workspace.
+- Select textures/models (including multiple), right-click Add to
+  collection, choose a collection and Add selected, or New collection
+  to create and add in one step. The sidebar Collections button opens
+  management: create, rename, delete, add/remove selected assets, show
+  the chosen collection, or clear the collection filter. Normal imports
+  still use Add folder/Model folder. No asset files are moved or deleted.
+- Switching to a different collection from management clears the other
+  search filters to reveal its contents; existing hide defaults apply.
+  Adding to a collection does not activate that collection.
+- Upgrade by replacing app files, retaining Data / Cache and optional
+  AI downloads. No AI index rebuild is intentionally triggered.
+
+AI: existing Light (CLIP ~229 MB), Normal (SigLIP 2 ~1.61 GB) and
+experimental Strong (Qwen3.5 9B ~6.63–6.66 GB) are unchanged; comparative
+benchmarking continues separately. Do not download the 9B just to test
+these UI fixes. No Ollama or separate runtime installation.
+
+Verification: WinExe compiled against .NET Framework 4.8 references;
+329 automated non-UI checks passed. Windows/DPI interaction still needs
+hands-on verification. The tests do not establish GTA visual correctness.
+
+================================================================================
+PREVIOUS RELEASE DETAILS (v0.36)
+THOR'S ASSET LIBRARY v0.36 — Light, Normal and Strong AI
+Portable Windows application
+
+CURRENT RELEASE: v0.36
+No Ollama, manual Python installation, CUDA toolkit, command line or
+system-wide runtime installer is required. Application and source are
+delivered as a lightweight ZIP. All optional AI assets and local inference
+dependencies are downloaded and managed by the application itself.
+The existing .NET Windows application still requires Windows with .NET
+Framework 4.8, as in previous versions. GPU acceleration needs a compatible
+installed GPU driver. Strong AI prefers Vulkan and falls back to CPU.
+
+THREE AI MODEL OPTIONS (Settings)
+ Light  — CLIP ViT-B/32 INT8, ~229 MB complete optional download.
+          Fast visual matching; use when small size/speed matters.
+ Normal — existing full SigLIP 2, ~1,609 MB optional download.
+          Established everyday visual search and similarity.
+ Strong — Qwen3.5 9B Q4_K_M weights + F16 visual projector.
+          ~6.63 GB CPU / ~6.66 GB CPU + Vulkan portable runtime.
+          Detailed visual descriptions, slower analysis, cached searches.
+The older experimental SigLIP Fast and SigLIP2 INT8 caches remain on disk
+but are not offered in the simplified selector. Existing default Normal
+and Light data are reused. Select the tier and Save settings. If Strong is
+selected, the Advanced AI dialog opens. Click Download Strong AI and
+confirm. Downloads support cancellation/resume and pinned SHA-256 checks.
+Portable llama.cpp b13735 and app-local Microsoft C++ libraries are
+downloaded directly from their publishers, not installed system-wide.
+The model is downloaded from an immutable Hugging Face revision.
+The private inference worker starts only when analyzing an uncached asset,
+binds to loopback with a randomly chosen port and private API key, has no
+web UI or agent tools, and is terminated after the batch or cancellation.
+Searches of cached descriptions do not need to start the inference worker.
+
+STRONG AI TESTING
+Before analyzing thousands of assets, clear filters and select 20-30
+representative samples (sand, roads, walls, vegetation, models). Choose
+Advanced AI, Selected assets, Analyze chosen scope. Try compound searches
+such as grassy rock, wooden fence, concrete bridge. Strong currently only
+includes analyzed assets, so a partially analyzed library produces partial
+results. Switch to Normal or Light at any time for the previous visual
+matching searches and reference-image features. Search by filename works
+in all modes. CPU indexing is expected to be slow; actual accuracy and
+speed depend on the data, model and hardware. No claim of full GTA library
+accuracy is made. Actual Qwen3.5 9B Linux CPU smoke tests produced valid
+structured descriptions for two user-supplied textures: hexagonal paving
+(no road tag, appropriate); a dirt-track road texture was labeled ground,
+dirt and moss (road tag missed). 31 and 48 seconds respectively; GPU and
+Windows end-to-end execution are unverified.
+
+Strong AI stores kind, description, positive object/material tags and
+colors. Models are analyzed using two viewpoints. Compound searches
+require all requested concepts; rock/stone aliases are included; dynamic
+facets use recognized asset kinds. Incorrect inferred tags can still
+cause misses or false positives. Search training remains development-only.
+Data/advanced-vision-v1.jsonl caches records by asset fingerprint and
+pinned model/projector/backend/prompt version. Export/import analyzed JSONL
+indexes from the Advanced AI dialog. No game files are included in these
+indexes. Imported descriptions can be searched without downloading a model.
+A full pre-analyzed GTA database is not yet included.
+Old development/other-backend descriptions remain preserved but use their
+own version fingerprint. They are never silently relabeled as the new model.
+
+SOURCES / DOWNLOAD INTEGRITY
+Qwen/Qwen3.5-9B: https://huggingface.co/Qwen/Qwen3.5-9B
+GGUF: https://huggingface.co/unsloth/Qwen3.5-9B-GGUF
+Revision: 3885219b6810b007914f3a7950a8d1b469d598a5
+llama.cpp: https://github.com/ggml-org/llama.cpp/releases/tag/b13735
+Multimodal API: https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md
+Pinned file sizes, source URLs and SHA-256 hashes: Source/PortableVisionPlan.cs.
+The ZIP contains no model weights, downloaded runtime binaries or GTA assets.
+
+V0.35 FEATURES RETAINED IN V0.36
+- Favorites always near the top of both sidebars; no restart intended.
+- Collections: create, rename, delete, add/remove selected assets, and filter
+  a library to a collection. Collections store local file references only
+  and can contain both textures and models. No source assets are moved or
+  deleted. Clear filters returns to all collections.
+- Preview: progressive interaction resolution for wheel zoom and orbit,
+  one render in flight, responsive cancellation, conservative triangle
+  scanline clipping and faster bilinear sampling. Full quality returns
+  automatically when the interaction ends. A synthetic Linux CPU test with
+  90 long thin triangles at close zoom (1100x800 raster) measured medians
+  of 228 ms before and 95 ms after; Windows/GTA FPS has not been measured.
+- Copy with textures uses a flat model-prefixed folder, e.g.
+  benson_Textures, alongside benson.dff and benson.txd (vehicle.txd omitted).
+- csbpack/wmyva2 still require actual DFF and relevant TXD files for reliable
+  rendering diagnosis. No speculative pose/UV fix was applied.
+
+Upgrade: replace application files, preserve your Data and Cache folders.
+
+V0.34 FEATURES RETAINED
+- Search by image: in either workspace, choose a local reference image or
+  screenshot. Uses visual similarity on the active engine's saved index;
+  the image is not added to your library or uploaded. Clear filters or
+  type a new query to exit.
+- Favorites: right-click selected textures or models to add/remove them;
+  Favorites only in either sidebar. Stored as local paths, not copies.
+- Inspect AI tags: right-click an indexed asset to view inferred semantic
+  tags. These are exploratory embedding-based labels, not spatial object
+  detection, a descriptive VLM, or guaranteed correct classifications.
+- Find model textures in library: right-click a model after its preview
+  finishes; search matching material names in the texture library.
+- Find models using texture: right-click a texture. Checks exact material
+  references in DFFs and known clothing dictionaries in the background;
+  first search can take time. In-memory cache accelerates subsequent checks.
+  This is filename/material-name matching, not guaranteed TXD disambiguation.
+- Teach search is hidden in ordinary operation. Previous training votes
+  are ignored in ordinary operation. Only developer launches using the
+  --development argument enable teaching and query-specific votes.
+- Copy with textures places the package on the Windows file clipboard.
+  Paste with Ctrl+V in Explorer. A single model copies DFF, TXDs and the
+  model-prefixed Textures folder (v0.35); several models paste separate
+  model folders. PNGs are flat inside the prefixed folder. Vehicle.txd is excluded. No destination picker.
+  Available PNGs are copied, not newly decoded. Staging is stored under
+  Data/Clipboard packages; app-owned packages older than seven days are
+  pruned after preparing a new clipboard package.
+- Read local shopping.dat wardrobe associations (texture name and model
+  name fields); check against actual player.img TXDs. cs_ player-part names
+  can reuse matching base part associations. Texture menu visible for every
+  recognized player part, including a message if no dictionary is known.
+  Multi-material models are not forcibly flattened to one texture.
+  Exact problematic UVs and poses have not been verified against game files.
+- Recover clearly named grass/dirt textures in simple AI ground queries;
+  this is deliberately limited to those queries, and may admit some
+  inaccurate filenames. Calibrated road head not modified.
+- Filename toggle no longer has a retained focus border.
+
+Keep Data and Cache. First model opening rebuilds the metadata cache once;
+changed player parts are visually reindexed, other indexes remain intact.
+Existing thumbnail cache reused except affected player-part thumbnails.
+
+V0.33 UPDATE (historical; superseded where newer instructions differ)
+- Filename button in both workspaces: contiguous case-insensitive file name
+  matching (including extension), exact match then prefix then substring.
+  This mode does not use AI. Existing hide filters remain in effect.
+- CJ clothing: prefer explicit model/texture associations from the local
+  clothes.dat and verified common wardrobe name pairs. Resolve only exact
+  player.img TXDs; if they were not previously extracted, read them from
+  the local game installation into Data/Resolved TXDs when available.
+  Texture menu offers multiple known clothing variants; no arbitrary
+  filename prefix fallback. GTA wardrobe mappings are not yet exhaustive.
+  Reference: https://wiki.multitheftauto.com/wiki/Clothes and
+  https://docs.sannybuilder.com/scm-documentation/gta-san-andreas
+- Copy DFFs + TXDs button opens the folder picker. Each model gets a fresh
+  directory with DFF and associated TXD files side by side, and available
+  PNGs below Textures. Reports the count of copied TXDs and missing
+  associations. Ctrl+C still copies only DFF files to the clipboard.
+- Right-click Find visually similar models uses the existing local visual
+  index, excluding the source model, with no second AI model/download.
+  Clear filters or type a new query to exit. Indexing must have reached
+  the source asset first.
+- Visible thumbnail jobs are smaller; texture UI updates are bounded.
+  Model thumbnails with TXD associations are stored in a local disk cache
+  (pruned around 64 MB / 5,000 files). Not included with the app download.
+- Road search keeps the previous calibrated ranking with additional
+  visual exclusions for pylons, floors, walls, fabrics, rocks and similar
+  unrelated results. Sand and sidewalk prompts cover transitional surfaces.
+  Real GTA search precision/recall still needs validation.
+- Keep Data and Cache when updating. The first model catalog scan with
+  v0.33 rebuilds metadata once. Updated player-part visual fingerprints may
+  require reanalysis; other AI indexes can be reused.
+
+V0.32 UPDATE (historical; superseded where newer instructions differ)
+Keep Data and Cache. Saved model metadata appears immediately; normal startup
+checks are silent and reuse file stamps/digests. The visual AI worker is no
+longer warmed solely to verify an already complete model index. Rescan/F5
+forces verification. Skins and CJ parts receive updated visual keys once
+because their rendering changed; other model and texture indexes are reused.
+Background verification may still use CPU/disk; a bar is only shown when
+actual model indexing is needed.
+
+Road, grass, soil, wall, sidewalk, brick, glass and other recognized material
+queries now have contrast checks. Road keeps its calibrated embeddings and
+ranking head, but rejects weaker tails in both normal and broader modes.
+Sidewalk, road, grass, dirt/sand, wall, floor and ceiling searches generate
+query-specific visual facets instead of unrelated archive categories.
+The thresholds, subtype prompts and automatic camera heuristics require
+real GTA validation; synthetic tests do not establish visual accuracy.
+
+Character orientation uses skin weights and HAnim bone identifiers when
+head, feet and shoulder or hip evidence is available. If absent, it uses
+geometry-based axis/face inference. Clothing parts use their separate
+shape rules and clothes.dat dictionary associations; ambiguous TXD filename
+matches are no longer picked arbitrarily. PC PAL4 decoding supports tested
+16/32-entry palettes. Not a complete runtime CJ clothing assembler.
+
+The model right panel has a draggable divider and remembers its width.
+Preview rendering uses larger textures, bilinear filtering, improved
+ambient lighting and higher resolution on a background task. Dragging uses
+a lower-resolution pass. Very complex models remain subject to safety caps.
+Display contains Unlit / diffuse, Wireframe and Save preview PNG.
+Automatic thumbnail generation replaces manual saved camera angles.
+
+Model list right click: Copy model names, Copy model diagnostics, and Copy
+models with textures. The last creates a fresh folder per selected model,
+preserves DFF/TXD/PNG names, and never overwrites existing files. It copies
+associated dictionaries and available PNG files, not a fully remapped
+3ds Max material project. Prefer a destination outside the indexed library.
+
+The application ZIP contains no AI weights or runtimes. Optional AI setup
+downloads are approximately 286 MB (Fast SigLIP with runtime) or 1609 MB
+(Balanced SigLIP 2 with runtime) for a fresh installation. Settings shows
+full and remaining download size. Installed data and caches can consume
+additional disk space; existing engine selection is preserved.
+
+QUICK START / UPDATE
+Extract the entire "Thor's Asset Library" folder to Desktop or another
+writable location. Run AssetLibrary.exe. Requires Windows 10/11 with
+.NET Framework 4.8. No installer or administrator privileges needed.
+To update, close the old app and copy the new contents over the existing
+application folder. Keep Data and Cache. Back them up first if desired.
+This preview is unsigned. Windows SmartScreen may show a warning.
+
+WINDOW SIZE
+The initial floating window is 1024 × 650 at 100% display scaling.
+Compact windows use narrower side panels and a shorter preview area.
+The normal window size and maximized state are saved on close.
+On restart the window is centered and fitted to the current screen.
+
+SMART SEARCH (Light and Normal tiers; see current Strong instructions above)
+- Click Get Smart Search if the model has not been downloaded yet.
+- AI enabled: visual search and background indexing are active.
+- AI disabled: pauses background indexing after the current batch and
+  switches to filename search. Click again to resume. The enabled state
+  is saved between sessions.
+- Existing downloaded models and v0.5 vectors-v1.bin are compatible.
+  Do not delete Data or Cache when upgrading.
+- Type a material description, e.g. glass, road, red brick, modern wood.
+  Updated ranking uses contextual texture-oriented prompts plus contrast
+  against common false positives (maps, text signs, unrelated objects).
+  Glass is interpreted as architectural glass unless the query explicitly
+  indicates another meaning. Road search compares separate marked, unmarked
+  and dirt roadway prompts against sidewalks, tire tread, rails, metal,
+  gravel, building materials and other negatives. Generic road filename
+  hints help when visual evidence supports them. Ambiguous unnamed
+  textures require stronger visual evidence. Exact Road / Roads uses a
+  small trained ranking layer plus similarity to a marked asphalt
+  road reference aggregate, using existing image vectors. Other road queries retain their
+  previous semantic ranking. Broader results can recover less certain
+  matches. See CALIBRATION.txt for the exploratory comparison.
+- Hide LOD textures defaults ON in all views. Hide radar textures
+  defaults ON. Both can be changed independently. LOD/radar detection
+  uses case-insensitive LOD substring anywhere in the filename stem,
+  plus the source TXD name (Textures/<TXD>/ or a folder ending .txd),
+  and the generated asset association manifest. A dictionary without
+  an LOD name can be classified if all known associated DFFs are LOD
+  models. Shared/unknown dictionaries are not inferred as LOD solely
+  from model names. Regular text IPLs and binary streaming IPLs in IMG
+  archives provide LOD target model evidence even without an LOD name.
+  Existing full exports use the remembered GTA installation when the
+  export root matches: run Rescan once to recover streaming references.
+  LOD streaming models.txt caches the supplemental evidence for restart.
+  New exports include both kinds of IPL targets in LOD models.txt.
+  Instances in ambiguous or unavailable parent text IPLs are skipped.
+  Loose/flattened files without their TXD folder or manifest cannot
+  inherit source classification. Resolution alone is never used.
+  Radar detection uses filename conventions.
+  Ambiguous unrelated names containing "lod" may also be hidden; toggle
+  Hide LOD textures off to see them.
+  Both hide filters stay authoritative even for explicit LOD/radar searches.
+  Turn Hide LOD textures off to browse detected LODs. Bare LOD/radar searches
+  use filename categories instead of visual inference.
+  Both hide filters apply during ordinary browsing, resolution-only
+  filtering, filename and visual searches and similarity searches.
+  Hiding is applied before duplicate grouping.
+- Radar/map imagery is ranked lower for ordinary material searches even
+  when radar hiding is off. LOD images are also ranked lower when shown.
+- Right-click an indexed texture > Find similar textures. Rescan exits
+  text and similarity searches and returns to the current library view.
+  Clear filters resets selections including searches and new filters.
+- Ranked search has no fixed result count. Strict search cuts the weak
+  result tail based on relevance and material contrast, not a count.
+  Broader search results relaxes the relevance and color thresholds.
+- Color words (white, grey/gray, black, red, orange, yellow, green, blue,
+  purple, pink, brown, beige) require measured visible pixel color in
+  addition to semantic similarity. Brick searches also compare against
+  alternative materials (plaster, tile, concrete blocks, wood, stone).
+  Color checks are performed proactively in the background and cached.
+  For small-object queries (e.g. white shoe), the color modifier stays
+  in the semantic prompt but no longer requires the entire atlas to be white.
+- Standalone Text, Visible text, Words, Letters, Lettering or Writing
+  uses cached OCR rather than visual matching. OCR never runs automatically
+  at startup or after adding folders. Select a library (or All libraries),
+  open Settings > Analyze visible text. Confirm to process remaining files
+  using one OCR thread, small batches and short pauses. Cancel in the top
+  bar or press Escape; repeat later to resume. First-time setup downloads
+  ~9.8 MB of pinned Tesseract runtime and English traineddata if needed.
+  Checks are cached per content hash across folders and both model qualities.
+  Searches read cached results even during indexing; unchecked files may
+  be missing. Existing text results are retained.
+  OCR may miss small, stylized or low-contrast lettering and non-English
+  scripts, and can occasionally misread patterns. It is not a guarantee
+  of all readable text. No filenames or user textures are sent online.
+
+INDEXING CHANGES
+GPU inference stays at 16 images per batch, but requests now contain up
+to 32 images: the next group is prepared while the current group runs.
+CPU preference keeps batches of eight. Color and visual preprocessing share
+a single decoded image where possible. Previously cached vectors/colors
+are reused unchanged. Hidden LOD/radar textures are deferred until their
+respective hide filter is switched off; ordinary copies are prioritized
+before hash deduplication. No quality/model change or re-download.
+Status shows successful new textures per second and an estimated time left.
+Data/SmartSearch/index-timing.txt records the latest nonempty visual pass
+and separates preprocessing wait from inference (and initialization).
+GPU speed changes are experimental and depend on hardware and drivers.
+Discovery streams files in batches, adding a folder only scans the new
+root, and all progress stays in the footer. Browsing stays available.
+Background color and visual analysis starts on launch and resumes
+after folder scans. OCR is opt-in only. Search uses completed features and refreshes as
+more results become available. There is no central progress dialog.
+Thumbnails use a solid background instead of checkerboard padding.
+For metadata, small files are now read once into a bounded buffer,
+the worker pool can use up to eight workers, and existing thumbnail
+memory is retained on rescan. Actual HDD/SSD performance varies.
+GTA ASSET GENERATION — AUTOMATIC TWO-STAGE PIPELINE
+Open Settings > Generate GTA asset library. Select the classic GTA SA
+installation and a writable destination outside the game. A new
+"GTA SA Assets" folder is created; existing output is never overwritten.
+The application reads supported VER2 IMG archives (gta3.img, gta_int.img,
+player.img and IMG references in gta.dat/default.dat) and uses IDE,
+DAT and text IPL metadata to categorize DFFs and associated TXDs.
+PNG conversion starts automatically after raw extraction.
+
+Stage 1: extract all supported DFF/TXD entries, in ascending archive
+offset order with a reusable entry buffer. Stage 2: read exported TXDs
+from the manifest, decode supported PC raster formats and write PNGs
+into the corresponding category's Textures/<TXD name>/ folder.
+Each category also has Models and Texture dictionaries folders when
+applicable. Shared dictionaries may be copied to multiple categories.
+The folder structure is provisional; it will be refined later.
+Raw timings and warnings are in the output root; PNG timings and
+warnings are in the "PNG extraction reports" subfolder. The association
+manifest is retained. Text and streamed binary IPL target model names are saved as LOD models.txt. The source GTA files are never modified.
+The output is not automatically added to the asset browser.
+
+v0.17 extracted 2,000 raw files in 64.9 seconds and 4,000 PNGs in
+68.5 seconds, with zero warnings. Intentional waiting accounted for
+112.5 seconds of the combined time. v0.18 removes fixed per-file
+delays and cumulative file/byte/time limits from the full export.
+Instead, one worker at a time pauses for 10 ms after every 32 raw
+writes or 64 PNG writes. Actual waits may exceed 10 ms on Windows.
+This is not a guaranteed extraction speed.
+
+AI remains temporarily suspended during both stages. Its previous
+preference is restored before the completion report, and background
+work resumes after dismissal. Manual AI-off state remains respected.
+If AI cannot stop in 10 seconds, extraction does not start.
+
+Both workers run in Windows background processing mode. Every ~500 ms
+they sample overall CPU usage and wait if it reaches 75%; sustained
+high CPU for approximately five seconds stops the worker. If the main
+UI heartbeat is absent for three seconds, or no worker progress is
+reported for 90 seconds, the parent requests worker termination.
+Available destination space is checked before work and periodically;
+extraction stops if less than 512 MiB remains. Cancel keeps completed
+files. Forced stops may leave partial files. These safeguards cannot
+guarantee the absence of OS, disk, GPU or antivirus pressure.
+Individual archive entries/TXDs above 128 MiB and PNG textures over
+4096 pixels in either dimension are skipped. Unsupported or malformed
+formats are reported where detected. Only supported DFF/TXD archive
+entries and PC textures are exported, not all GTA file types; loose
+assets and binary IPL classification are not handled by this export.
+Keep Microsoft Defender enabled. Send the two Import timings.txt
+reports if extraction performance needs further improvement.
+
+SOURCE REVIEW (no third-party code incorporated)
+Magic.TXD public mirror:
+https://github.com/FrannDzs/Magic.TXD/blob/main/src/massexport.cpp
+https://github.com/FrannDzs/Magic.TXD/blob/main/src/tools/txdexport.cpp
+The export tool uses a worker thread and iterates TXDs, deserializing
+each dictionary, saving raster images to file streams and releasing the
+dictionary afterward. This is broadly similar to our existing PNG stage.
+Newer X-Seti TXD Workshop (not original Delfi TXD Workshop):
+https://github.com/X-Seti/Txd-Workshop/blob/main/apps/methods/img_core_classes.py
+https://github.com/X-Seti/Txd-Workshop/blob/main/apps/components/Txd_Editor/depends/txd_logic_func.py
+The project reads IMG data at entry offsets and exports individual
+textures. We could not verify the original Delphi implementation.
+This build does not integrate or distribute either project's code.
+
+WHITE SHOE SEARCH
+Both previous detail-analysis options and their automatic tasks have
+been removed. Whole-image search uses atlas footwear-color contrast
+and cached vectors; small details can still be missed. No additional
+image analysis runs for this query. Existing OCR remains manual.
+
+DOWNLOADS (decimal MB, approximate)
+High Quality: Google SigLIP 2 Base 224, FP32 ONNX, 1,536 MB model files.
+Low Quality: Google SigLIP Base 224, quantized ONNX, 213 MB model files.
+Shared portable inference runtime: 73 MB compressed, downloaded once.
+Extra disk space needed for unpacking and the separate vector caches.
+There is one application ZIP; only selected model is downloaded.
+If switching quality, indexing runs separately for that model. Already
+downloaded models and vectors are retained for switching back.
+Download files are pinned to specific source revisions and SHA-256
+hashes, checked before installation. Interrupted individual downloads
+restart that file; completed verified files can be reused.
+
+PERFORMANCE / PRIVACY
+The GPU preference defaults on. The Windows worker attempts Microsoft
+ONNX Runtime DirectML, with CPU fallback. Some operations may still run
+on CPU. Indexing tens of thousands of textures can take considerable
+time; the real duration depends on GPU, CPU, files and model. The text model warms up after visual indexing, or on first uncached
+query, and uses a separate inference worker so new queries do not wait
+behind image-analysis batches. Previously
+encoded query prompts are cached on disk; new queries still need text
+encoding and ranking. This can temporarily increase memory use.
+Searches reuse local image vectors, color and OCR caches. All embeddings, models and runtime
+are stored beside the app in Data/SmartSearch. No user assets or search
+queries are uploaded and there is no training or remote-code execution.
+Internet is needed only for initial model/runtime downloads and the first OCR setup.
+The worker uses a separately downloaded portable Python runtime; this
+is not an installed Python environment. Models run with ONNX Runtime,
+without Transformers or a remote LLM. Download does not fetch any
+user assets. If an engine error occurs, see Data/SmartSearch/worker.log.
+Some systems may require the Microsoft Visual C++ x64 runtime for
+ONNX Runtime and the Tesseract native DLLs. Windows OCR integration and
+actual Windows throughput need target-machine validation.
+
+CONTROLS
+F5                 Rescan
+Escape             Cancel active file/metadata scan
+Ctrl+F             Focus search
+Ctrl+C             Copy selected files for pasting in Explorer
+Ctrl+A             Select visible result set (grid focused)
+Ctrl / Shift-click  Multiple selection or range
+Drag on empty grid  Marquee-select (drag near edges to auto-scroll)
+Shift + marquee     Add to selection
+Ctrl + marquee      Toggle textures against the starting selection
+Escape              Cancel marquee and restore the prior selection
+Double-click       Pixel-sharp texture preview
+Drag               Copy selected original files to compatible apps
+Right-click        Copy, copy to folder, preview, find similar
+Mouse wheel        Scroll the section under the pointer without clicking
+
+DYNAMIC RESULT FILTERS
+After a search, filter chips appear above the texture grid when multiple
+relevant categories exist. In a narrow floating window only the Filters
+dropdown appears. Larger windows show up to two rows of chips; extra
+categories appear under More. Click the dropdown button again to close
+it. All clears selected result filters.
+Counts are based on the unfiltered ranked result set.
+Folder provenance and filename hints classify known assets; visual facets
+use existing image embeddings and a small cached text-prompt bank. No new
+image indexing or model download is needed. The first visual facet pass
+can take extra time; original ranked results appear first. Categories are
+approximate and can overlap. Select multiple categories to match any of
+them; other existing filters still apply. Clearing the facet checks
+restores the original ranking. "Other textures" retains unknown textures.
+Generic visual searches now favor matching filenames only among already
+accepted results (no changes to relevance/color gates). Ceil expands to
+ceiling for semantic search, and both forms match ceil in filenames.
+Road, object-detail (including white shoes), brick, glass/window and OCR
+searches retain their prior ranking.
+
+COPY SELECTED TEXTURES TO A FOLDER
+Right-click your selection > Copy to folder, then choose the destination
+in the modern Windows Explorer-style folder picker. The same native
+picker is used for texture/model libraries and both GTA extraction paths.
+Copies preserve their original names unless you explicitly choose to keep
+both conflicting filenames (which adds a numbered suffix). Skip conflicts
+is the default, and no existing destination files are overwritten.
+The copy runs sequentially in the background. Clipboard copying and normal
+file drag-and-drop are still available.
+
+The v0.23 Multi/Sub-Object material feature is retired. No Max integration
+or menu installation is included. If you previously enabled its optional
+startup bridge, use Tools/Stop_Asset_Library_Integration.ms in 3ds Max to
+stop it and optionally remove its startup script.
+
+EXISTING FEATURES
+Fast discovery, background metadata, cached virtual thumbnail grid,
+nearest-neighbor previews, resolution filters (squares first), multiple
+format/resolution filters, transparency and exact duplicate hiding.
+Original files remain unchanged. Supported loose image formats:
+PNG, JPEG, BMP, GIF and TIFF (first/default frame). Rescan after changes.
+Image files above 100 megapixels are skipped for decoding safety.
+
+MODEL WORKSPACE
+Use the Textures / Models dropdown beside the application title.
+Models automatically discovers the latest generated GTA library when its
+folder still exists. You can also add separate DFF folders, which are
+remembered independently of the texture libraries. Filter by filename,
+TXD dictionary, library or category. Hide LOD models uses model names
+and generated LOD sidecar lists. A single background catalog scan reads
+file names and association metadata, not every model's geometry.
+Select a DFF to load its shaded mesh preview on demand. The library and
+category filters now use the same dark custom controls as Textures.
+Model results use a custom-drawn thumbnail grid. Only visible models
+are thumbnailed, by a single worker in short batches up to six. Thumbnails
+use low-resolution texture maps and a bounded decoded-map memory cache.
+Small DFFs are read into memory; inactive vehicle extras, LODs and damaged
+parts are skipped. The camera selector uses coarse candidate scoring.
+Vehicles use side views, skins front views and weapons wider side views.
+
+VISUAL AI MODEL SEARCH (first release)
+With AI enabled, opening Models starts actual visual indexing of non-LOD
+DFFs. The installed SigLIP vision model examines two textured renders for
+world/interior objects and one canonical view for new vehicles, weapons
+and skins. Existing two-view records remain compatible. No mesh/texture filenames are passed to the image
+encoder. Text queries compare against these vectors, with metadata and
+local IDE aliases as supporting evidence. Search works as the index fills;
+initial results may be incomplete. Switching to Textures or disabling AI
+pauses indexing after the current inference batch. Completed records are retained.
+Model preparation overlaps inference with one bounded batch ahead; cache
+records are written in batches. The dedicated AI progress panel shows
+cache-checking versus new indexing, count, percentage, rate and ETA.
+Only the skin-render fingerprints change in v0.30, so corrected character
+views are indexed again while the existing world/vehicle vectors are reused.
+F5 rescans and checks DFF and texture content for changes. Unchanged assets
+reuse their AI vectors even when moved to a different directory.
+If a model cannot be parsed it remains searchable by metadata.
+No additional AI download is needed if Smart Search is already installed.
+A full first-time model index will take time, depending on CPU/GPU.
+Results relevance is experimental; use real assets for evaluation.
+Top facets appear immediately for an active search, including semantic
+groups derived from visual vectors: Rocks / Rocky landmass, Wooden /
+Metal fences, kitchen groups and other broad visual concepts. Category
+and semantic groups can be combined. Right-click a model > Teach search
+to mark an indexed example relevant or not relevant to a phrase. Negative
+examples can remove near-duplicates and similar dictionary peers; feedback
+is query-specific and is not neural-network weight retraining. Updating
+search feedback preserves the visible scroll anchor. Clicking empty grid
+space does not clear the selected model. The AI compares its two cached
+world/interior views for a recognizable thumbnail angle; known category
+orientations remain fixed. This is an experimental preference, not a
+guaranteed optimal camera.
+
+SHARING PRECOMPUTED INDEXES
+Data/SmartSearch/<installed model>/models.model-v1.bin contains only
+content fingerprints and normalized AI vectors (no exported game assets,
+filenames or texture images). A matching precomputed file can be copied
+into Data/SmartSearch/<installed model>/Shared model indexes/ and named
+anything ending in .model-v1.bin. Restart to merge these records; never
+mix index files from different AI model qualities. Each asset fingerprint
+includes DFF bytes, category, ordered texture dictionaries/PNG content
+and render pipeline version. Modified models or textures get a new key.
+No precomputed GTA index or download service is bundled in this release.
+
+VIEWER
+Vehicles, skins and vehicle upgrade parts use original vertex normals
+for smooth shading (face normal fallback). World and interior objects
+are unlit. Existing extracted upgrade parts are identified from the
+game installation's local veh_mods.ide when available, without moving
+files. Vehicle _dam and _vlo frame parts and their descendants are
+excluded. If extra1–extra6 are present, the first available extra is
+selected by default; the variant menu shows detected extras plus no
+extra when base geometry is available. Only one extra is shown at a
+time, including its child meshes. Thumbnails use the default variant.
+Show vehicle colors (default OFF) reveals stored RGB paint/light codes
+without changing the original files. Textured preview (default ON)
+uses the first UV set and matching local PNGs, with raw TXD fallback.
+The model's own dictionary takes priority over IDE-associated dictionaries
+and shared vehicle dictionaries. Uses local TXD-parent associations where
+available. Missing/unsupported maps remain neutral. Complex alpha blending
+and RenderWare effects are not simulated. Display controls are inside the
+viewer. Skinned geometry uses model-space bind geometry with X/Y-up correction and
+head/feet orientation checks. Uncategorized DFFs with a skin plugin are
+classified as Skins and use vertex normals. Multi-clump
+skin assets prefer a named normal clump, then the first non-fat/non-muscle
+clump (first clump fallback). Actual CJ variants still need testing.
+
+Viewer controls (orthographic):
+- Left mouse drag: orbit; Shift + left mouse: pan.
+- Scroll wheel or Ctrl + left mouse drag: zoom.
+- Middle mouse variants remain supported.
+- Numpad 1 / 3 / 7: front / right / top; Ctrl selects the opposite view.
+- Numpad 2 / 4 / 6 / 8: orbit by 15 degrees; Ctrl pans in steps.
+- Numpad decimal, Home or Frame model: fit model to viewport.
+The orbit uses a constant pivot and camera scale based on the model
+bounding sphere, rather than automatically fitting the current angle.
+Click the preview or hover it while using navigation keys. Copy DFF or
+drag the selected DFF into a compatible application. Model material
+texture names are listed; when the generated manifest links to a TXD,
+open the raw TXD location or exported PNG folder. Double-click a texture
+name to locate the corresponding PNG when possible.
+The preview supports conventional PC RenderWare clumps, geometry,
+first morph target and static frame transformations. It does not
+render skin deformation, skeletal animation or console-native geometry.
+Preview raster work and resolution are bounded for responsiveness;
+particularly dense/overlapping meshes may appear simplified. Model
+folders are never changed. No additional downloads or dependencies.
+
+LIMITATIONS / ROADMAP
+Experimental visual search is a ranked list, not exact classification.
+There is no fixed 500-result cap. Stricter road/material and pixel-color
+thresholds, filename/association-based LOD detection and OCR can miss genuine matches.
+Broader search may recover some visually related results.
+No smart-query suggestions, standalone color UI filters,
+seam detection, near-duplicate grouping, direct archive browsing or
+app-specific import integration yet.
+Only loose supported images are indexed by Smart Search. Smart Search works on 64-bit
+Windows; the ordinary browser also works without the AI runtime.
+
+VALIDATION
+Compiled against .NET Framework 4.8 with warnings treated as errors.
+209 C# automated tests cover existing behavior, phase separation on
+synthetic IMG/TXD data, buffer reuse, AI preference migration, pacing,
+cancellation, full-mode output beyond old pilot caps (2,002 synthetic
+DFFs across two archives and 4,001 synthetic PNG writer calls). The synthetic
+PNG test verifies decoded pixels and the writer callback, not Windows
+GDI+ encoding. Actual resource use of this faster build must be tested.
+Automated tests cover browser behavior, discovery of 40,622 files,
+ranking thresholds, LOD TXD and manifest association inheritance,
+text and binary IPL target indices, synthetic VER2 IMG parsing, IDE classification,
+native TXD parsing, DXT decompression and malformed texture handling.
+Two Python tests use mock inference to check ordered bounded batches and
+exact RGB preprocessing/color preservation. Real Windows GPU throughput
+has not been benchmarked.
+The road and white shoe ranking comparisons are development-set only;
+see CALIBRATION.txt. Windows UI, full archive extraction, real GTA
+texture format coverage and full-library accuracy require user testing.
+
+SOURCE
+Source/ contains C# source and tests; SmartSearch/ contains the complete
+local inference worker and pinned download manifest.
+Optional developer build: dotnet build Source/ThorAssetLibrary.csproj -c Release
+Tests: dotnet run --project Source/Tests/SearchTests.csproj
+Python preprocessing tests: python SmartSearch/Tests/test_worker_pipeline.py
+To upgrade, replace AssetLibrary.exe and SmartSearch/ as needed, keeping Data/ and Cache/. The old 3dsMax/ folder is no longer required.
+Build output requires SmartSearch/ beside the executable.
+Third-party sources and notices: SmartSearch/THIRD-PARTY.txt.
