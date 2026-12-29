@@ -107,3 +107,10 @@ RC5 — direct archive browsing and performance
 - Executable renamed to GTA Asset Browser.exe, with original filename/product/file description verified and explicit taskbar relaunch properties set.
 - Invalidate slider and its previous bounds after layout to avoid duplicate painting.
 - Synthetic Linux benchmark: 10,000 DFF entries and 4,097 TXD entries containing 36,873 textures (331 MB archive); catalog, registration and discovery in 1.731 s, zero pending metadata and zero extracted asset files. Not a real Windows/Defender/GTA performance measurement.
+
+RC6 — archive texture identity and workspace responsiveness
+- Hide identical files compares the highest-resolution native raster, ignoring lower mip levels and texture names. Smaller archive search result sets additionally compare exact decoded pixels.
+- Older direct catalogs remain supported. Their base-raster keys are filled in during the next background AI pass; previously cached AI vectors are reused for equivalent base rasters.
+- New GTA/IMG sources appear in the model folder sidebar immediately. Model catalog preparation starts when the source is added and is not cancelled merely by switching workspaces.
+- Direct imports log elapsed catalog time and the number of sources reused from cache in Data/source-import-timing.txt.
+- No changes to the AI model, on-disk vectors or download requirements.

@@ -254,7 +254,7 @@ namespace ThorAssetLibrary {
    var plan=SearchRanking.Plan(query);
    bool literalCategory=!data.TextureFilenameOnly&&(query.Equals("lod",StringComparison.OrdinalIgnoreCase)||query.Equals("lods",StringComparison.OrdinalIgnoreCase)||query.Equals("radar",StringComparison.OrdinalIgnoreCase));
    bool advancedSearch=data.AdvancedTextures&&!data.TextureFilenameOnly&&query.Length>0&&similar==null&&reference==null&&materialNames==null;
-   bool semantic=!advancedSearch&&!data.TextureFilenameOnly&&!aiResumeDeferred&&smartMode&&smart!=null&&smart.Installed&&(query.Length>0||similar!=null||reference!=null)&&!literalCategory;
+   bool hideIdentical=duplicates.Checked;bool semantic=!advancedSearch&&!data.TextureFilenameOnly&&!aiResumeDeferred&&smartMode&&smart!=null&&smart.Installed&&(query.Length>0||similar!=null||reference!=null)&&!literalCategory;
    string context=(advancedSearch?"Advanced":semantic?"AI":"file")+"|"+query+"|"+(similar??"")+"|"+(reference??"")+"|"+favoriteOnly.Checked+"|"+activeCollection;
    if(facetContext!=context){facetContext=context;UpdateFacetPanel(null);facetBase=new List<Asset>();}
    // Apply hide filters to all views, including resolution-only and empty queries,
@@ -276,6 +276,7 @@ namespace ThorAssetLibrary {
     if(!preserve)grid.SetItems(new List<Asset>(),false);
     try{
      var ranked=await Task.Run(()=>{token.ThrowIfCancellationRequested();string device;return reference!=null?engine.ReferenceTextures(results,reference,token,broad):engine.Search(results,query,similar,excludeLod,excludeRadar,broad,token,(title,n,max)=>{},out device);});
+     if(hideIdentical&&ranked.Count>1&&ranked.Count<=2000)ranked=await Task.Run(()=>ArchiveIO.DeduplicatePixels(ranked,token));
      if(generation!=searchGeneration||IsDisposed||token.IsCancellationRequested)return;
      facetBase=ranked;resultFilters.Enabled=true;ApplyResultFacets(preserve);
      // Render ranking immediately. Facets are computed independently from cached vectors.
@@ -295,6 +296,12 @@ namespace ThorAssetLibrary {
     catch(Exception e){if(generation==searchGeneration&&!IsDisposed&&!token.IsCancellationRequested){status.Text="Smart Search: "+e.Message;count.Text="Search failed";resultFilters.Enabled=true;UpdateFacetPanel(null);facetBase=new List<Asset>();grid.SetItems(facetBase,false);}}
     finally{if(searchToken==cts)searchToken=null;cts.Dispose();}
    }else{
+    if(hideIdentical&&query.Length>0&&results.Count>1&&results.Count<=2000&&results.Any(a=>ArchiveIO.IsVirtual(a.Path))){
+     var cts=new CancellationTokenSource();searchToken=cts;var token=cts.Token;
+     try{results=await Task.Run(()=>ArchiveIO.DeduplicatePixels(results,token));if(generation!=searchGeneration||IsDisposed||token.IsCancellationRequested)return;}
+     catch(OperationCanceledException){return;}
+     finally{if(searchToken==cts)searchToken=null;cts.Dispose();}
+    }
     resultFilters.Enabled=true;facetBase=results;
     if(!data.TextureFilenameOnly&&query.Length>0&&results.Count>0){UpdateFacetPanel(ResultFacets.Build(results,null,false,CancellationToken.None,query));ApplyResultFacets(preserve);}
     else{UpdateFacetPanel(null);ApplyResultFacets(preserve);}
@@ -311,7 +318,7 @@ namespace ThorAssetLibrary {
    var a=selected[0];string key=a.Path+"|"+a.Modified+"|"+a.Bytes;
    if(previewKey!=key){previewKey=key;previewLoaded=false;ReplacePreview(grid.PreviewCopy(a));LoadRawPreview(a,++previewGeneration);}
    else if(!previewLoaded&&preview.Image==null)ReplacePreview(grid.PreviewCopy(a));
-   int n=a.IsAnalyzed()?data.Assets.Count(asset=>asset.Hash==a.Hash):0;
+   int n=a.IsAnalyzed()?data.Assets.Count(asset=>asset.DuplicateHash()==a.DuplicateHash()||(a.PixelHash!=null&&asset.PixelHash==a.PixelHash)):0;
    detail.Text=Path.GetFileName(a.Path)+"\n\n"+(a.Width>0?a.Width+" × "+a.Height:"Analyzing metadata…")+"  ·  "+a.Format+"\n"+(a.IsAnalyzed()?(a.Transparent?"Transparent pixels":"Opaque"):"Transparency pending")+"\n"+(a.Bytes/1024.0).ToString("N1")+" KiB"+(n>1?"  ·  "+n+" identical files":"")+(string.IsNullOrEmpty(a.LodSource)?"":"\n"+a.LodSource)+"\n\n"+a.Path;
   }
   void ReplacePreview(Image image){var old=preview.Image;preview.Image=image;if(old!=null&&old!=image)old.Dispose();}
@@ -387,7 +394,7 @@ namespace ThorAssetLibrary {
    bool generated=File.Exists(Path.Combine(path,"Asset associations.tsv"));
    if(data.ModelFolders==null)data.ModelFolders=new List<string>();
    if(generated||models){if(!data.ModelFolders.Contains(path,StringComparer.OrdinalIgnoreCase))data.ModelFolders.Add(path);}
-   if(generated||!models){if(!data.Folders.Contains(path,StringComparer.OrdinalIgnoreCase)){data.Folders.Add(path);UpdateLists();Save();if(models)showTextureWorkspace?.Invoke();StartScan(path);return;}}
+   if(generated||!models){if(!data.Folders.Contains(path,StringComparer.OrdinalIgnoreCase)){data.Folders.Add(path);UpdateLists();Save();if(generated||models)modelWorkspace.SourcesChanged();if(models)showTextureWorkspace?.Invoke();StartScan(path);return;}}
    Save();if(models)modelWorkspace.Rescan();else status.Text="Folder already added.";
   }
   void AddGeneratedFolders(IEnumerable<string> paths){
@@ -400,7 +407,7 @@ namespace ThorAssetLibrary {
      foreach(var old in oldRoots){if(LibraryRelocation.Apply(data,old,path)){data.Assets.RemoveAll(a=>Within(a.Path,path));if(!added.Contains(path,StringComparer.OrdinalIgnoreCase))added.Add(path);}else{data.Folders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.ModelFolders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.Assets.RemoveAll(a=>Within(a.Path,old));}}
     }
     if(!data.ModelFolders.Contains(path,StringComparer.OrdinalIgnoreCase))data.ModelFolders.Add(path);if(!data.Folders.Contains(path,StringComparer.OrdinalIgnoreCase)){data.Folders.Add(path);added.Add(path);}}
-   UpdateLists();Save();if(added.Count>0)StartScan(null,added.ToArray());
+   UpdateLists();Save();modelWorkspace.SourcesChanged();if(added.Count>0)StartScan(null,added.ToArray());
   }
   void RemoveFolder(){if(scanning||folders.SelectedIndex<0)return;string root=BrowserDefaults.LibraryAt(data.Folders,folders.SelectedIndex);if(root==null)return;if(MessageBox.Show("Remove this folder from the index? Original files will not be deleted.\n\n"+root,"Remove folders",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;data.Folders.Remove(root);data.Assets=data.Assets.Where(a=>!Within(a.Path,root)||data.Folders.Any(f=>Within(a.Path,f))).ToList();UpdateLists();Filter();Save();}
   void StartScan()=>StartScan(null);
@@ -542,7 +549,7 @@ namespace ThorAssetLibrary {
    smartButton.Enabled=false;UpdateSmartControls();
    scanToken=new CancellationTokenSource();var token=scanToken.Token;add.Enabled=remove.Enabled=refresh.Enabled=false;cancel.Enabled=true;FooterProgress("Suspending AI before extraction…",0,0);
    var report=new Progress<Tuple<string,int,int>>(v=>{if(gtaExtracting&&!closing)FooterProgress(v.Item1,v.Item2,v.Item3);});
-   var generatedFolders=new List<string>();int modelsCount=0,dictCount=0,pngCount=0,warningsCount=0;bool finished=false;string outcome=null;long heartbeat=Stopwatch.GetTimestamp();
+   var importWatch=Stopwatch.StartNew();int reusedSources=0;var generatedFolders=new List<string>();int modelsCount=0,dictCount=0,pngCount=0,warningsCount=0;bool finished=false;string outcome=null;long heartbeat=Stopwatch.GetTimestamp();
    using(var beat=new TimerAlias{Interval=250}){
     beat.Tick+=(o,e)=>Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());
     Func<bool> responsive=()=>Stopwatch.GetTimestamp()-Interlocked.Read(ref heartbeat)<30L*Stopwatch.Frequency;
@@ -556,7 +563,7 @@ namespace ThorAssetLibrary {
       string sourceStamp=browse?await Task.Run(()=>ArchiveBrowseCache.Fingerprint(source,external,token)):null;
       if(browse){
        var cached=ArchiveBrowseCache.Find(parent,source,sourceStamp,external);
-       if(cached!=null){await Task.Run(()=>ArchiveIO.Register(cached));generatedFolders.Add(cached);continue;}
+       if(cached!=null){await Task.Run(()=>ArchiveIO.Register(cached));generatedFolders.Add(cached);reusedSources++;continue;}
        output=ArchiveBrowseCache.NewCache(parent,source,external);
        string target=output;FooterProgress("Reading GTA archive directories…",0,0);
        var mounted=await Task.Run(()=>{var result=GtaImport.Generate(source,target,token,update,null,true,external,true);token.ThrowIfCancellationRequested();ArchiveBrowseCache.Complete(target,source,sourceStamp,external);ArchiveIO.Register(target);return result;});
@@ -575,10 +582,11 @@ namespace ThorAssetLibrary {
       if(browse)ArchiveBrowseCache.Complete(dest,source,sourceStamp,external);
       generatedFolders.Add(dest);
      }
-     finished=true;outcome=browse?"GTA source ready · "+generatedFolders.Count+" source(s) indexed directly":"Extraction complete · "+modelsCount+" DFF · "+dictCount+" TXD · "+pngCount+" PNG · "+warningsCount+" warnings";
+     finished=true;outcome=browse?"GTA source ready · "+generatedFolders.Count+" source(s) indexed directly · "+importWatch.Elapsed.TotalSeconds.ToString("0.0")+" s":"Extraction complete · "+modelsCount+" DFF · "+dictCount+" TXD · "+pngCount+" PNG · "+warningsCount+" warnings";
     }catch(OperationCanceledException){outcome="Extraction cancelled · completed files kept in "+output;}
     catch(Exception e){outcome="Extraction stopped: "+e.Message;}
     finally{
+     if(browse)try{File.AppendAllText(Path.Combine(store.DataDir,"source-import-timing.txt"),DateTime.UtcNow.ToString("o")+" · "+(external?"IMG":"Installation")+" · "+importWatch.Elapsed.TotalSeconds.ToString("0.00")+" s · "+reusedSources+" cached / "+sources.Length+" sources · "+(finished?"complete":"interrupted")+Environment.NewLine);}catch{}
      beat.Stop();scanning=false;gtaExtracting=false;scanToken.Dispose();scanToken=null;cancel.Enabled=false;progress.Visible=false;add.Enabled=refresh.Enabled=true;remove.Enabled=folders.SelectedIndex>=0;smartButton.Enabled=true;
      if(closing){data.ApplyAIResume(resumeAI);closing=false;Close();}
      else{
@@ -633,7 +641,7 @@ namespace ThorAssetLibrary {
   async void StartAI(){
    if(aiBusy||!smartMode||smart==null||!smart.Installed||scanning||aiResumeDeferred)return;
    var engine=smart;aiRestart=false;aiBusy=true;aiToken=new CancellationTokenSource();var token=aiToken.Token;UpdateSmartControls();
-   var assets=AiIndexPlan.Select(data.Assets,hideLod.Checked,hideRadar.Checked);
+   var snapshot=data.Assets.ToList();bool identityChanged=snapshot.Any(a=>a.BaseHash==null&&ArchiveIO.IsVirtual(a.Path));bool skipLod=hideLod.Checked,skipRadar=hideRadar.Checked;var assets=new List<Asset>();
    FooterProgress("Preparing background AI search…",0,0);
    var lastRefresh=Stopwatch.StartNew();
    var report=new Progress<Tuple<string,int,int>>(v=>{if(!IsDisposed&&aiBusy&&smartMode&&!scanning){FooterProgress(v.Item1,v.Item2,v.Item3);
@@ -643,8 +651,13 @@ namespace ThorAssetLibrary {
    try{
     bool useGpu=data.Gpu;
     await Task.Run(()=>{engine.Load();engine.LoadFeatureCaches();
+     if(identityChanged){
+      ArchiveIO.PrepareIdentities(snapshot,token,(n,total)=>featureProgress("Checking identical archive textures",n,total));
+     }
+     var previousAliases=snapshot.Select(a=>a.AiHash).ToArray();AiIndexPlan.ReuseEquivalent(snapshot,engine.Has);identityChanged|=!previousAliases.SequenceEqual(snapshot.Select(a=>a.AiHash));
+     assets=AiIndexPlan.Select(snapshot,skipLod,skipRadar);
      featureProgress("Cached analysis loaded",0,0);
-     var pending=assets.Where(a=>!engine.Has(a.Hash)).ToList();int done=assets.Count-pending.Count,failed=0;
+     var pending=assets.Where(a=>!engine.Has(a.SearchHash())).ToList();int done=assets.Count-pending.Count,failed=0;
      if(pending.Count>0)((IProgress<Tuple<string,int,int>>)report).Report(Tuple.Create("Background AI · "+done.ToString("N0")+" / "+assets.Count.ToString("N0"),done,assets.Count));
      int batchSize=useGpu?32:8,initial=done;var watch=Stopwatch.StartNew();double nextReport=0,prepMs=0,inferMs=0;string device="";
      try{for(int i=0;i<pending.Count;i+=batchSize){token.ThrowIfCancellationRequested();var batch=pending.Skip(i).Take(batchSize).ToList();double preparation,inference;int n=engine.Index(batch,out device,out preparation,out inference);prepMs+=preparation;inferMs+=inference;done+=n;failed+=batch.Count-n;
@@ -659,14 +672,15 @@ namespace ThorAssetLibrary {
      // Do not load a second GPU model during the heavy image pass. Searches can still initialize it on demand.
      if(assets.Count>0)try{engine.WarmText(token);}catch(OperationCanceledException){throw;}catch(Exception){}
     });
-    if(!scanning&&smartMode)status.Text="AI ready · "+assets.Count(a=>engine.Has(a.Hash)).ToString("N0")+" visual · "+engine.FeatureCount(assets,false).ToString("N0")+" color · "+engine.FeatureCount(assets,true).ToString("N0")+" text checked";
+    if(identityChanged&&!scanning&&!closing)Save();
+    if(!scanning&&smartMode)status.Text="AI ready · "+assets.Count(a=>engine.Has(a.SearchHash())).ToString("N0")+" visual · "+engine.FeatureCount(assets,false).ToString("N0")+" color · "+engine.FeatureCount(assets,true).ToString("N0")+" text checked";
    }catch(OperationCanceledException){if(!scanning)status.Text=smartMode?"AI indexing paused":"AI disabled · progress saved";}
    catch(Exception e){if(!scanning)status.Text="AI indexing failed: "+e.Message;MessageBox.Show(e.Message,"Smart Search indexing");}
    finally{aiBusy=false;if(!scanning)progress.Visible=false;aiToken.Dispose();aiToken=null;UpdateSmartControls();if(aiClosing){aiClosing=false;Close();}else if(smartMode&&!aiResumeDeferred){Filter(true);if(aiRestart&&!scanning)StartAI();else if(!scanning&&queuedAnalysis!=null){string job=queuedAnalysis,scope=queuedScope;queuedAnalysis=null;StartManualAnalysis(job,scope,false);}}}
   }
   async void StartManualAnalysis(string mode,string scope,bool confirm=true){
    if(mode!="text"||scanning||manualAnalysis||!smartMode||smart==null||!smart.Installed)return;
-   var assets=data.Assets.Where(a=>a.IsAnalyzed()&&(scope==null||Within(a.Path,scope))).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
+   var assets=data.Assets.Where(a=>a.IsAnalyzed()&&(scope==null||Within(a.Path,scope))).GroupBy(a=>a.SearchHash()).Select(g=>g.First()).ToList();
    if(assets.Count==0){status.Text="No analyzed textures in this library.";return;}
    string title="Visible text";
    if(confirm&&MessageBox.Show("Analyze visible text using one OCR thread?\n\nScope: "+(scope==null?"All folders":scope)+"\n"+assets.Count.ToString("N0")+" unique textures. You can browse and cancel.",title,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
@@ -715,8 +729,8 @@ namespace ThorAssetLibrary {
    var a=Selected().FirstOrDefault();if(a==null)return;
    if(smart==null||!smart.Installed){ToggleSmart();return;}
    if(!smartMode){status.Text="Enable AI to find similar textures.";return;}
-   if(!smart.Has(a.Hash)){status.Text="This texture has not been indexed yet.";return;}
-   data.TextureFilenameOnly=false;referenceImage=null;materialNames=null;updating=true;debounce.Stop();search.Clear();similarHash=a.Hash;updating=false;searchGeneration++;
+   if(!smart.Has(a.SearchHash())){status.Text="This texture has not been indexed yet.";return;}
+   data.TextureFilenameOnly=false;referenceImage=null;materialNames=null;updating=true;debounce.Stop();search.Clear();similarHash=a.SearchHash();updating=false;searchGeneration++;
    UpdateSmartControls();Filter();
   }
   protected override void WndProc(ref Message m){

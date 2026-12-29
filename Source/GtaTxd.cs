@@ -21,7 +21,7 @@ namespace ThorAssetLibrary {
     if(result!=null)yield return result;at=end;
    }
   }
-  public sealed class NativeInfo {public string Name,Hash;public int Offset,Length,Width,Height;public bool Alpha;}
+  public sealed class NativeInfo {public string Name,Hash,BaseHash;public int Offset,Length,Width,Height;public bool Alpha;}
   // Header and compressed-payload inventory: no raster decode or PNG writes.
   public static List<NativeInfo> Inventory(byte[] b,int length,CancellationToken token){
    var list=new List<NativeInfo>();if(length<12||U(b,0)!=0x16)throw new InvalidDataException("Not a TXD dictionary.");
@@ -34,11 +34,38 @@ namespace ThorAssetLibrary {
        // Exclude the texture name/filtering fields, include native format, dimensions, palette and mip payload.
        string hash=BitConverter.ToString(sha.ComputeHash(b,at+72,nativeEnd-at-72)).Replace("-","").ToLowerInvariant();
        bool alpha=platform==9?((flags&1)!=0||format==DXT3||format==DXT5||format==21||format==25||format==26||format==28):(flags==1||flags==3||flags==5||(raster&0x0f00)==0x0100||(raster&0x0f00)==0x0300||(raster&0x0f00)==0x0500);
-       list.Add(new NativeInfo{Name=GtaArchive.SafePart(Name(b,at+8)),Offset=at,Length=nativeEnd-at,Width=w,Height=h,Alpha=alpha,Hash=hash});
+       list.Add(new NativeInfo{Name=GtaArchive.SafePart(Name(b,at+8)),Offset=at,Length=nativeEnd-at,Width=w,Height=h,Alpha=alpha,Hash=hash,BaseHash=BaseFingerprint(b,at,nativeEnd,sha)});
       }
      }
     }pos=end;
    }return list;
+  }
+  // Same highest-resolution raster, irrespective of optional mip levels and texture names.
+  // Keep the original full fingerprint for compatibility with saved AI vectors.
+  internal static string BaseFingerprint(byte[] b,int at,int end,System.Security.Cryptography.SHA256 sha){
+   if(end-at<88)return null;
+   uint platform=U(b,at),raster=U(b,at+72),format=U(b,at+76);int w=W(b,at+80),h=W(b,at+82),depth=b[at+84],flags=b[at+87];
+   if(w<1||h<1||w>4096||h>4096)return null;
+   if(platform==8)format=flags==1?DXT1:flags==3?DXT3:flags==5?DXT5:0;
+   int pos=at+88,palette=0;
+   if((raster&0x4000)!=0){foreach(int candidate in new[]{128,64}){if(end-pos<candidate+4)continue;uint mip=U(b,pos+candidate);long packed=(long)((w+1)/2)*h;long unpacked=(long)w*h;if(mip>=packed&&mip<=end-pos-candidate-4&&mip<=Math.Max(unpacked,((w+3)/4*4L)*h)&&mip%h==0){palette=candidate;break;}}if(palette==0)return null;}
+   else if((raster&0x2000)!=0)palette=1024;
+   if(end-pos<palette+4)return null;uint size=U(b,pos+palette);if(size>end-pos-palette-4)return null;
+   bool dxt=format==DXT1||format==DXT3||format==DXT5;
+   if(dxt){int required=((w+3)/4)*((h+3)/4)*(format==DXT1?8:16);if(size<required)return null;size=(uint)required;}
+   // Descriptor includes all fields that affect the decoder, excluding mip flags.
+   byte[] header=Encoding.ASCII.GetBytes("base1:"+w+":"+h+":"+format+":"+(dxt?0:platform)+":"+(dxt?0:raster&0x6f00)+":"+(dxt?0:depth)+":"+palette+":");
+   sha.Initialize();sha.TransformBlock(header,0,header.Length,header,0);
+   if(palette>0)sha.TransformBlock(b,pos,palette,b,pos);
+   sha.TransformBlock(b,pos+palette+4,(int)size,b,pos+palette+4);sha.TransformFinalBlock(new byte[0],0,0);
+   return BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant();
+  }
+  internal static string PixelFingerprint(Texture texture){
+   using(var sha=System.Security.Cryptography.SHA256.Create()){
+    var header=Encoding.ASCII.GetBytes(texture.Width+":"+texture.Height+":");sha.TransformBlock(header,0,header.Length,header,0);
+    var b=texture.Bgra;sha.TransformBlock(b,0,b.Length,b,0);sha.TransformFinalBlock(new byte[0],0,0);
+    return BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant();
+   }
   }
   public static Texture DecodeNative(byte[] native)=>Native(native,0,native.Length,4096);
   static Texture Native(byte[] b,int at,int end,int maxDimension){

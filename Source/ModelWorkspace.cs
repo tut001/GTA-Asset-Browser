@@ -73,7 +73,7 @@ namespace ThorAssetLibrary {
    var exportView=Button("Save preview PNG…",()=>preview.SaveImage(FindForm()));exportView.Dock=DockStyle.None;exportView.SetBounds(6,148,206,34);inspector.Controls.Add(exportView);inspector.Size=new Size(218,190);
    var inspect=Button("Display ▾",()=>{inspector.Visible=!inspector.Visible;if(inspector.Visible)inspector.BringToFront();});inspect.Dock=DockStyle.None;inspect.SetBounds(7,7,90,28);viewerHost.Controls.Add(inspect);inspect.BringToFront();inspector.Location=new Point(7,38);right.Controls.Add(viewerHost,0,1);
    var hint=new Label{Text="LMB: orbit · Shift+LMB: pan · wheel: zoom",Dock=DockStyle.Fill,ForeColor=Theme.Muted,TextAlign=ContentAlignment.MiddleCenter,AutoEllipsis=true};right.Controls.Add(hint,0,2);
-   var tips=new ToolTip();tips.SetToolTip(hint,"Left mouse: orbit (middle mouse also works)\nShift + left mouse: pan\nCtrl + left mouse: zoom\nNumpad 1/3/7: front/right/top (Ctrl: opposite)\nNumpad 2/4/6/8: orbit steps\nNumpad decimal or Home: frame model");Disposed+=(o,e)=>tips.Dispose();
+   var tips=new ToolTip();tips.SetToolTip(hint,"Left mouse: orbit (middle mouse also works)\nShift + left mouse: pan\nCtrl + left mouse: zoom\nNumpad 1/3/7: front/right/top (Ctrl: opposite)\nNumpad 2/4/6/8: orbit steps\nNumpad decimal or Home: frame model");Disposed+=(o,e)=>{tips.Dispose();scanner?.Cancel();visualIndex?.Cancel();loader?.Cancel();conceptSearch?.Cancel();};
    info.Dock=DockStyle.Fill;info.ForeColor=Theme.Muted;info.AutoEllipsis=true;right.Controls.Add(info,0,3);
    right.Controls.Add(Header("Material textures"),0,4);textures.Dock=DockStyle.Fill;textures.LabelFormatter=x=>x;textures.ItemActivated+=OpenTexture;right.Controls.Add(textures,0,5);
    var actions=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=3,Margin=Padding.Empty};actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
@@ -90,11 +90,12 @@ namespace ThorAssetLibrary {
   static Label Header(string t)=>new Label{Text=t,ForeColor=Theme.Text,Font=new Font("Segoe UI",10,FontStyle.Bold),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
   static Button Button(string label,Action action){var b=new ModernButton{Text=label,Dock=DockStyle.Fill,BackColor=Theme.Control,ForeColor=Theme.Text,Margin=new Padding(3),Cursor=Cursors.Hand};b.Click+=(o,e)=>action();return b;}
   internal void SearchModeChanged(bool available){bool pref=data.AIEnabled;if(!available){similarSeed=null;referenceImage=null;}if(aiAvailable==available&&smartPreferred==pref&&ReferenceEquals(visualEngine,aiEngine?.Invoke())){StartVisualIndex();return;}visualIndex?.Cancel();visualComplete=false;aiAvailable=available;smartPreferred=pref;if(query.IsHandleCreated)SendMessage(query.Handle,0x1501,new IntPtr(1),pref?"Search models, e.g. police, furniture…":"Search model or TXD names…");if(active&&!string.IsNullOrWhiteSpace(query.Text))Filter();StartVisualIndex();}
-  internal void ActivateWorkspace(){active=true;list.Pause(false);var key=string.Join("|",Roots());if(!initialized||key!=rootsKey){initialized=true;Scan(false);}else StartVisualIndex();}
+  internal void ActivateWorkspace(){active=true;list.Pause(false);var key=string.Join("|",Roots());if(!initialized||key!=rootsKey){initialized=true;Scan(false);}else{Filter(false,true);StartVisualIndex();}}
+  internal void SourcesChanged(){var key=string.Join("|",Roots());if(!initialized||key!=rootsKey){initialized=true;Scan(false);}}
   internal void FindMaterialUsers(string name){if(string.IsNullOrWhiteSpace(name))return;activeCollection=null;collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;updating=true;try{query.Clear();similarSeed=null;referenceImage=null;materialSeed=name;facets.ClearChecks();favoriteOnly.Checked=false;rootChoice.SelectedIndex=-1;category.SelectedIndex=0;}finally{updating=false;}Filter(false,false);}
   internal void FocusSearch(){query.Focus();query.SelectAll();}
   internal void Rescan()=>Scan(true);
-  internal void Cancel(){pendingProjectPath=null;active=false;indexProgress.StopProgress();visualIndex?.Cancel();conceptSearch?.Cancel();list.Pause(true);if(scanner!=null||loader!=null)initialized=false;scanner?.Cancel();loader?.Cancel();filterTimer.Stop();}
+  internal void Cancel(){pendingProjectPath=null;active=false;indexProgress.StopProgress();visualIndex?.Cancel();conceptSearch?.Cancel();list.Pause(true);loader?.Cancel();filterTimer.Stop();}
   protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(preview.ClientRectangle.Contains(preview.PointToClient(Cursor.Position))&&preview.TryNavigationKey(keyData))return true;return base.ProcessCmdKey(ref msg,keyData);}
   IEnumerable<string> Roots(){var roots=(data.ModelFolders??new List<string>()).Concat(new[]{data.LastRawTestPath}).Where(x=>!string.IsNullOrEmpty(x)&&Directory.Exists(x));return roots.Distinct(StringComparer.OrdinalIgnoreCase);}
   void RemoveRoot(){string path=rootChoice.SelectedValue;if(path==null)return;if(data.ModelFolders!=null&&data.ModelFolders.RemoveAll(x=>string.Equals(x,path,StringComparison.OrdinalIgnoreCase))>0){save();Scan(true);}else MessageBox.Show(FindForm(),"The most recent generated GTA library is included automatically.","Model folders");}
@@ -103,23 +104,23 @@ namespace ThorAssetLibrary {
   void InstallCatalog(List<ModelEntry> found,string[] roots,bool reset){
    all=found;byPath=found.ToDictionary(x=>x.Path,StringComparer.OrdinalIgnoreCase);if(selected!=null&&byPath.TryGetValue(selected.Path,out var current)){if(selected.SourceTicks!=0&&(selected.SourceTicks!=current.SourceTicks||selected.SourceSize!=current.SourceSize||!selected.TextureDictionaries.SequenceEqual(current.TextureDictionaries,StringComparer.OrdinalIgnoreCase)))selected=null;else selected=current;}
    updating=true;try{rootChoice.SetValues(roots);category.SetValues(new[]{"All categories"}.Concat(all.Select(x=>x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x)));if(category.SelectedIndex<0)category.SelectedIndex=0;}finally{updating=false;}
-   Filter(reset,!reset);
+   if(active)Filter(reset,!reset);
   }
   async void Scan(bool force){
-   scanner?.Cancel();visualIndex?.Cancel();visualComplete=false;forceIndexCheck=force;indexSummary="";var source=new CancellationTokenSource();scanner=source;var roots=Roots().ToArray();rootsKey=string.Join("|",roots);string snapshotKey=SnapshotKey;status.Text="Finding DFF files…";
+   scanner?.Cancel();visualIndex?.Cancel();visualComplete=false;forceIndexCheck=force;indexSummary="";var source=new CancellationTokenSource();scanner=source;initialized=true;var roots=Roots().ToArray();rootsKey=string.Join("|",roots);string snapshotKey=SnapshotKey;status.Text="Finding DFF files…";updating=true;try{rootChoice.SetValues(roots);}finally{updating=false;}
    if(force){SelectModel(null);list.ClearCache();materialCache.Clear();}
    try{
     if(!force&&all.Count==0){
      var cached=await Task.Run(()=>ModelStartupCache.Read(cachePath,snapshotKey));
      if(IsDisposed||scanner!=source||source.IsCancellationRequested)return;
-     if(cached!=null&&cached.Count>0){InstallCatalog(cached,roots,false);list.Pause(false);status.Text=cached.Count.ToString("N0")+" models";await Task.Delay(350,source.Token);if(IsDisposed||scanner!=source||source.IsCancellationRequested)return;}
+     if(cached!=null&&cached.Count>0){InstallCatalog(cached,roots,false);if(active)list.Pause(false);status.Text=cached.Count.ToString("N0")+" models";await Task.Delay(350,source.Token);if(IsDisposed||scanner!=source||source.IsCancellationRequested)return;}
     }
     var previousCatalog=force?null:byPath;var found=await Task.Run(()=>ModelCatalog.Scan(roots,source.Token,data.LastGtaRoot,previousCatalog,Path.Combine(Application.StartupPath,"Data","Resolved TXDs")));
     if(IsDisposed||scanner!=source||source.IsCancellationRequested)return;
     foreach(var m in found)if(!force&&byPath.TryGetValue(m.Path,out var previous)&&previous.Category==m.Category&&previous.PlayerPart==m.PlayerPart&&previous.TextureDictionaries.SequenceEqual(m.TextureDictionaries,StringComparer.OrdinalIgnoreCase)&&(previous.SourceTicks>0&&previous.SourceTicks==m.SourceTicks&&previous.SourceSize==m.SourceSize)){m.VisualKey=previous.VisualKey;m.PreferredView=previous.PreferredView;}
-    InstallCatalog(found,roots,force);list.Pause(false);if(pendingProjectPath!=null){pendingProjectPath=null;MessageBox.Show(FindForm(),"This model is no longer indexed. Add its library or rescan.","Projects");}
+    InstallCatalog(found,roots,force);if(active)list.Pause(false);if(pendingProjectPath!=null){pendingProjectPath=null;MessageBox.Show(FindForm(),"This model is no longer indexed. Add its library or rescan.","Projects");}
     await Task.Run(()=>ModelStartupCache.Save(cachePath,snapshotKey,found));
-   }catch(OperationCanceledException){if(!IsDisposed&&scanner==source)status.Text="Model scan cancelled.";}catch(Exception ex){if(!IsDisposed&&scanner==source)status.Text=ex.Message;}finally{if(scanner==source){scanner=null;if(active&&loader==null)list.Pause(false);StartVisualIndex();}source.Dispose();}
+   }catch(OperationCanceledException){if(!IsDisposed&&scanner==source){initialized=false;status.Text="Model scan cancelled.";}}catch(Exception ex){if(!IsDisposed&&scanner==source){initialized=false;status.Text=ex.Message;}}finally{if(scanner==source){scanner=null;if(active&&loader==null)list.Pause(false);StartVisualIndex();}source.Dispose();}
   }
   async void StartVisualIndex(){
    if(IsDisposed||!active||!aiAvailable||!smartPreferred||scanner!=null||visualIndex!=null||visualComplete||all.Count==0)return;

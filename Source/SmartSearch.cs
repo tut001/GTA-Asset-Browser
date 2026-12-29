@@ -96,21 +96,21 @@ namespace ThorAssetLibrary {
   static float[] Decode(string s){if(s==null)return null;var b=Convert.FromBase64String(s);if(b.Length!=Dimension*4)throw new IOException("Invalid vector");var f=new float[Dimension];Buffer.BlockCopy(b,0,f,0,b.Length);if(f.Any(x=>float.IsNaN(x)||float.IsInfinity(x)))throw new IOException("Invalid vector");return f;}
   public void Load(){lock(vectorsLock){if(loaded)return;Directory.CreateDirectory(model);if(File.Exists(cache)){using(var f=new FileStream(cache,FileMode.Open,FileAccess.ReadWrite,FileShare.Read))using(var reader=new BinaryReader(f)){long valid=0;while(f.Length-f.Position>=64+Dimension*4){string key=Encoding.ASCII.GetString(reader.ReadBytes(64));var b=reader.ReadBytes(Dimension*4);var v=new float[Dimension];Buffer.BlockCopy(b,0,v,0,b.Length);vectors[key]=v;valid=f.Position;}if(valid!=f.Length)f.SetLength(valid);}}loaded=true;}}
   public int Index(List<Asset> batch,out string device,out double preparationMs,out double inferenceMs){
-   Load();LoadFeatures(false);var todo=batch.Where(a=>a.IsAnalyzed()&&!Has(a.Hash)&&ArchiveIO.Exists(a.Path)).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
+   Load();LoadFeatures(false);var todo=batch.Where(a=>a.IsAnalyzed()&&!Has(a.SearchHash())&&ArchiveIO.Exists(a.Path)).GroupBy(a=>a.SearchHash()).Select(g=>g.First()).ToList();
    device="";preparationMs=inferenceMs=0;if(todo.Count==0)return 0;
-   var r=Request(new{op="images",paths=todo.Select(a=>ArchiveIO.WorkerImage(a.Path)).ToArray(),want_colors=todo.Select(a=>!pixelColors.ContainsKey(a.Hash)).ToArray()});device=r.device;preparationMs=r.decode_ms;inferenceMs=r.inference_ms;
+   var r=Request(new{op="images",paths=todo.Select(a=>ArchiveIO.WorkerImage(a.Path)).ToArray(),want_colors=todo.Select(a=>!pixelColors.ContainsKey(a.SearchHash())).ToArray()});device=r.device;preparationMs=r.decode_ms;inferenceMs=r.inference_ms;
    if(r.vectors==null||r.vectors.Length!=todo.Count||r.colors==null||r.colors.Length!=todo.Count)throw new IOException("Invalid image result");
    int count=0;var colorLines=new List<string>();
    lock(vectorsLock){using(var file=new FileStream(cache,FileMode.Append,FileAccess.Write,FileShare.Read))for(int i=0;i<todo.Count;i++){
     var a=todo[i];var encoded=r.vectors[i];
-    if(a.Hash.Length!=64)continue;
+    if(a.SearchHash().Length!=64)continue;
     if(!ArchiveIO.Matches(a))continue;
-    if(r.colors[i]!=null&&r.colors[i].Length==12&&!pixelColors.ContainsKey(a.Hash)){
-     pixelColors[a.Hash]=r.colors[i];colorLines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,colors=r.colors[i]}));
+    if(r.colors[i]!=null&&r.colors[i].Length==12&&!pixelColors.ContainsKey(a.SearchHash())){
+     pixelColors[a.SearchHash()]=r.colors[i];colorLines.Add(Json().Serialize(new FeatureRecord{hash=a.SearchHash(),colors=r.colors[i]}));
     }
-    if(encoded==null||vectors.ContainsKey(a.Hash))continue;
+    if(encoded==null||vectors.ContainsKey(a.SearchHash()))continue;
     var vector=Decode(encoded);var bytes=new byte[Dimension*4];Buffer.BlockCopy(vector,0,bytes,0,bytes.Length);
-    var key=Encoding.ASCII.GetBytes(a.Hash);file.Write(key,0,key.Length);file.Write(bytes,0,bytes.Length);vectors[a.Hash]=vector;count++;
+    var key=Encoding.ASCII.GetBytes(a.SearchHash());file.Write(key,0,key.Length);file.Write(bytes,0,bytes.Length);vectors[a.SearchHash()]=vector;count++;
    }}
    if(colorLines.Count>0)File.AppendAllLines(Path.Combine(root,"colors-v1.jsonl"),colorLines,Encoding.UTF8);
    return count;
@@ -203,7 +203,7 @@ namespace ThorAssetLibrary {
   static readonly string[] tagLabels={"rock","boulder","moss","grass","sand","soil","asphalt","paving","brick","concrete","plaster","wood","metal","glass","fabric","leather","water","leaves","tree","fence","wall","floor","roof","building","bridge","chair","table","cabinet","door","window","sign","decal","car","truck","motorcycle","person","clothing","shoes","hair","weapon","food","dishes","interior","outdoor"};
   internal string[] InspectTags(Asset asset,ModelEntry modelEntry,CancellationToken token){
    float[][] views;
-   if(modelEntry!=null)views=modelCache.Get(modelEntry.VisualKey);else{Load();lock(vectorsLock){views=asset!=null&&asset.Hash!=null&&vectors.TryGetValue(asset.Hash,out var v)?new[]{v}:null;}}
+   if(modelEntry!=null)views=modelCache.Get(modelEntry.VisualKey);else{Load();lock(vectorsLock){views=asset!=null&&asset.SearchHash()!=null&&vectors.TryGetValue(asset.SearchHash(),out var v)?new[]{v}:null;}}
    if(views==null)return null;
    var prompts=tagLabels.Select(x=>modelEntry!=null?"a 3D game asset showing "+x:"a game texture depicting "+x).Concat(new[]{"an unrelated generic game asset"}).ToArray();
    var encoded=TextEmbeddings(prompts,token,out _);
@@ -217,7 +217,7 @@ namespace ThorAssetLibrary {
   }
   internal List<Asset> ReferenceTextures(List<Asset> candidates,string path,CancellationToken token,bool broad){
    Load();var needle=ReferenceEmbedding(path,token);lock(vectorsLock){
-    var scored=candidates.Where(x=>x.Hash!=null&&vectors.ContainsKey(x.Hash)).Select(x=>{token.ThrowIfCancellationRequested();return Tuple.Create(x,Dot(needle,vectors[x.Hash]));}).OrderByDescending(x=>x.Item2).ToList();
+    var scored=candidates.Where(x=>x.SearchHash()!=null&&vectors.ContainsKey(x.SearchHash())).Select(x=>{token.ThrowIfCancellationRequested();return Tuple.Create(x,Dot(needle,vectors[x.SearchHash()]));}).OrderByDescending(x=>x.Item2).ToList();
     if(scored.Count==0)return new List<Asset>();return scored.Where(x=>x.Item2>=Math.Max(.35f,scored[0].Item2-(broad?.25f:.16f))).Take(500).Select(x=>x.Item1).ToList();
    }
   }
@@ -295,11 +295,11 @@ namespace ThorAssetLibrary {
    if(ocr)ocrLoaded=true;else colorsLoaded=true;
   }
   public void LoadFeatureCaches(){LoadFeatures(false);LoadFeatures(true);}
-  public int FeatureCount(List<Asset> assets,bool ocr){return assets.Count(a=>a.Hash!=null&&(ocr?recognized.ContainsKey(a.Hash):pixelColors.ContainsKey(a.Hash)));}
+  public int FeatureCount(List<Asset> assets,bool ocr){return assets.Count(a=>a.SearchHash()!=null&&(ocr?recognized.ContainsKey(a.SearchHash()):pixelColors.ContainsKey(a.SearchHash())));}
   public void PrepareFeatures(List<Asset> assets,bool ocr,CancellationToken token,Action<string,int,int> progress){
     token.ThrowIfCancellationRequested();LoadFeatures(ocr);
-    var unique=assets.Where(a=>a.IsAnalyzed()).GroupBy(a=>a.Hash).Select(g=>g.First()).ToList();
-    var pending=unique.Where(a=>ocr?!recognized.ContainsKey(a.Hash):!pixelColors.ContainsKey(a.Hash)).ToList();
+    var unique=assets.Where(a=>a.IsAnalyzed()).GroupBy(a=>a.SearchHash()).Select(g=>g.First()).ToList();
+    var pending=unique.Where(a=>ocr?!recognized.ContainsKey(a.SearchHash()):!pixelColors.ContainsKey(a.SearchHash())).ToList();
     if(pending.Count==0)return;
     if(ocr)PrepareOCR(token,progress);
     string title=ocr?"Detecting visible text":"Analyzing texture colors",path=Path.Combine(root,ocr?"ocr-v1.jsonl":"colors-v1.jsonl");
@@ -315,8 +315,8 @@ namespace ThorAssetLibrary {
      var lines=new List<string>();
      for(int j=0;j<batch.Count;j++){
       var a=batch[j];if(!ArchiveIO.Matches(a))continue;
-      if(ocr&&r.recognized[j]!=null){recognized[a.Hash]=r.recognized[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,text=r.recognized[j]}));}
-      if(!ocr&&r.colors[j]!=null&&r.colors[j].Length==12){pixelColors[a.Hash]=r.colors[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.Hash,colors=r.colors[j]}));}
+      if(ocr&&r.recognized[j]!=null){recognized[a.SearchHash()]=r.recognized[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.SearchHash(),text=r.recognized[j]}));}
+      if(!ocr&&r.colors[j]!=null&&r.colors[j].Length==12){pixelColors[a.SearchHash()]=r.colors[j];lines.Add(Json().Serialize(new FeatureRecord{hash=a.SearchHash(),colors=r.colors[j]}));}
      }
      if(lines.Count>0)File.AppendAllLines(path,lines,Encoding.UTF8);
      if(ocr)token.WaitHandle.WaitOne(70); // yield CPU between small batches
@@ -331,11 +331,11 @@ namespace ThorAssetLibrary {
    assets=assets.Where(a=>SearchRanking.Eligible(a,plan,hideLod,hideRadar)).ToList();
    if(plan.OcrOnly&&similarHash==null){
     token.ThrowIfCancellationRequested();
-    return assets.Where(a=>a.Hash!=null&&recognized.ContainsKey(a.Hash)&&!string.IsNullOrEmpty(recognized[a.Hash])).OrderByDescending(a=>recognized[a.Hash].Length).ToList();
+    return assets.Where(a=>a.SearchHash()!=null&&recognized.ContainsKey(a.SearchHash())&&!string.IsNullOrEmpty(recognized[a.SearchHash()])).OrderByDescending(a=>recognized[a.SearchHash()].Length).ToList();
    }
    if(similarHash!=null){
     lock(vectorsLock){float[] needle;if(!vectors.TryGetValue(similarHash,out needle))throw new IOException("This texture has not been indexed yet.");
-     var found=assets.Where(a=>a.Hash!=null&&vectors.ContainsKey(a.Hash)&&a.Hash!=similarHash).Select(a=>new{Asset=a,Score=Dot(needle,vectors[a.Hash])}).OrderByDescending(a=>a.Score).ToList();
+     var found=assets.Where(a=>a.SearchHash()!=null&&vectors.ContainsKey(a.SearchHash())&&a.SearchHash()!=similarHash).Select(a=>new{Asset=a,Score=Dot(needle,vectors[a.SearchHash()])}).OrderByDescending(a=>a.Score).ToList();
      return found.Where(a=>broad||a.Score>=Math.Max(.50f,found[0].Score-.20f)).Select(a=>a.Asset).ToList();}
    }
    if(assets.Count==0)return assets;
@@ -348,7 +348,7 @@ namespace ThorAssetLibrary {
    var neg=all.Skip(whiteShoe?5:plan.Positive.Length).ToArray();var positive=new float[Dimension];
    for(int i=0;i<plan.Positive.Length;i++)for(int j=0;j<Dimension;j++)positive[j]+=all[i][j]*plan.Weights[i];
    List<KeyValuePair<Asset,float[]>> candidates;
-   lock(vectorsLock){candidates=assets.Where(a=>a.Hash!=null&&vectors.ContainsKey(a.Hash)).Select(a=>new KeyValuePair<Asset,float[]>(a,vectors[a.Hash])).ToList();}
+   lock(vectorsLock){candidates=assets.Where(a=>a.SearchHash()!=null&&vectors.ContainsKey(a.SearchHash())).Select(a=>new KeyValuePair<Asset,float[]>(a,vectors[a.SearchHash()])).ToList();}
    var shoePos=whiteShoe?all.Take(5).ToArray():null;var materialPos=plan.StrictMaterial?all.Take(plan.Positive.Length).ToArray():null;
    var roadExtra=plan.Road?TextEmbeddings(SearchRanking.RoadExtraNegatives,token,out device):null;
    var roadProjection=learnedRoad?calibration.RoadProjection(all,Dimension):null;if(roadProjection==null)learnedRoad=false;
@@ -408,8 +408,8 @@ namespace ThorAssetLibrary {
    if(ranked.Count==0)return hybrid.Merge(new Asset[0],new Asset[0],assets,token);
    // Search only reads features that have already been analyzed in the background.
    if(plan.Colors.Length>0){
-    ranked=ranked.Where(x=>pixelColors.ContainsKey(x.Asset.Hash)&&SearchRanking.ColorMatches(pixelColors[x.Asset.Hash],plan.Colors,broad))
-      .Select(x=>new{Asset=x.Asset,Score=x.Score+SearchRanking.ColorBonus(pixelColors[x.Asset.Hash],plan.Colors),MaterialOk=x.MaterialOk}).OrderByDescending(x=>x.Score).ToList();
+    ranked=ranked.Where(x=>pixelColors.ContainsKey(x.Asset.SearchHash())&&SearchRanking.ColorMatches(pixelColors[x.Asset.SearchHash()],plan.Colors,broad))
+      .Select(x=>new{Asset=x.Asset,Score=x.Score+SearchRanking.ColorBonus(pixelColors[x.Asset.SearchHash()],plan.Colors),MaterialOk=x.MaterialOk}).OrderByDescending(x=>x.Score).ToList();
    }
    if(ranked.Count==0)return hybrid.Merge(new Asset[0],new Asset[0],assets,token);
    if(whiteShoe)return ranked.Select(x=>x.Asset).ToList();
@@ -434,12 +434,12 @@ namespace ThorAssetLibrary {
    if(ranked.Count==0)return ResultFacets.Build(ranked,null,false,token);
    Load();string device;var defs=ResultFacets.GroundDefinitions(query);var prompts=TextEmbeddings(defs==null?ResultFacets.Prompts:defs.SelectMany(d=>d.Prompts).Concat(new[]{"a miscellaneous game texture of an unrelated object or material"}).ToArray(),token,out device);
    var snapshot=new Dictionary<string,float[]>(StringComparer.OrdinalIgnoreCase);
-   lock(vectorsLock)foreach(var a in ranked){if(a.Hash!=null&&vectors.TryGetValue(a.Hash,out var vector))snapshot[a.Hash]=vector;}
+   lock(vectorsLock)foreach(var a in ranked){if(a.SearchHash()!=null&&vectors.TryGetValue(a.SearchHash(),out var vector))snapshot[a.SearchHash()]=vector;}
    // Only existing image embeddings, with a reusable text prompt bank. No image inference.
    var scored=new Dictionary<string,float[]>(StringComparer.OrdinalIgnoreCase);
    float[] Scores(Asset a){
-    if(a.Hash==null||!snapshot.TryGetValue(a.Hash,out var v))return null;
-    if(!scored.TryGetValue(a.Hash,out var scores)){scores=prompts.Select(p=>Dot(p,v)).ToArray();scored[a.Hash]=scores;}
+    if(a.SearchHash()==null||!snapshot.TryGetValue(a.SearchHash(),out var v))return null;
+    if(!scored.TryGetValue(a.SearchHash(),out var scores)){scores=prompts.Select(p=>Dot(p,v)).ToArray();scored[a.SearchHash()]=scores;}
     return scores;
    }
    return defs==null?ResultFacets.Build(ranked,Scores,quality=="Low Quality",token):ResultFacets.BuildGround(ranked,defs,Scores,quality=="Low Quality",token);

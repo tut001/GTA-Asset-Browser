@@ -46,7 +46,7 @@ namespace ThorAssetLibrary {
        void AddName(string name){if(string.IsNullOrEmpty(name)||!GtaArchive.SafeName(name))return;
         if(entry.PlayerPart){if(playerPaths.TryGetValue(name,out var playerPath)&&ArchiveIO.Exists(playerPath)){AddTxd(playerPath);return;}AddTxd(archiveTxds.Resolve(name,true));return;}
         if(txds.TryGetValue(name,out var options)){string expected=Path.Combine(root,entry.Category.Replace('/',Path.DirectorySeparatorChar),"Texture dictionaries");var best=options.FirstOrDefault(x=>CI.Equals(Path.GetDirectoryName(x),expected)&&ArchiveIO.Exists(x))??options.FirstOrDefault(ArchiveIO.Exists);if(best!=null){AddTxd(best);return;}}
-        foreach(var folder in new[]{local,Path.Combine(local,"Texture dictionaries"),Path.Combine(Path.GetDirectoryName(local)??local,"Texture dictionaries")}){string candidate=Path.Combine(folder,name+".txd");if(ArchiveIO.Exists(candidate)){AddTxd(candidate);return;}}
+        if(!mounted)foreach(var folder in new[]{local,Path.Combine(local,"Texture dictionaries"),Path.Combine(Path.GetDirectoryName(local)??local,"Texture dictionaries")}){string candidate=Path.Combine(folder,name+".txd");if(ArchiveIO.Exists(candidate)){AddTxd(candidate);return;}}
         if(dictionaries.Count==0||!CI.Equals(name,entry.Name))AddTxd(archiveTxds.Resolve(name,false));
        }
        if(entry.PlayerPart){
@@ -55,7 +55,7 @@ namespace ThorAssetLibrary {
         if(dictionaries.Count==0)AddName(entry.Name);
         if(dictionaries.Count==0&&!CI.Equals(normalName,entry.Name))AddName(normalName);
         if(dictionaries.Count==0&&playerTxds.Contains(entry.Dictionary??""))AddName(entry.Dictionary);
-       }else{if(!generated)AddTxd(Path.ChangeExtension(p,".txd"));if(entry.Category.StartsWith("Vehicles",StringComparison.OrdinalIgnoreCase))AddName(entry.Name);AddName(entry.Dictionary);if(dictionaries.Count==0)AddName(entry.Name);if(dictionaries.Count==0)AddTxd(Path.ChangeExtension(p,".txd"));}
+       }else{if(!generated)AddTxd(Path.ChangeExtension(p,".txd"));if(entry.Category.StartsWith("Vehicles",StringComparison.OrdinalIgnoreCase))AddName(entry.Name);AddName(entry.Dictionary);if(dictionaries.Count==0)AddName(entry.Name);if(dictionaries.Count==0&&!mounted)AddTxd(Path.ChangeExtension(p,".txd"));}
        var visited=new HashSet<string>(CI);string inherited=entry.Dictionary;while(!string.IsNullOrEmpty(inherited)&&visited.Add(inherited)&&parents.TryGetValue(inherited,out var parentName)){AddName(parentName);inherited=parentName;}
        if(entry.Category.StartsWith("Vehicles",StringComparison.OrdinalIgnoreCase)){AddName("vehicle");AddName("vehiclegeneric");if(!string.IsNullOrEmpty(gameRoot)){AddTxd(Path.Combine(gameRoot,"models","generic","vehicle.txd"));AddTxd(Path.Combine(gameRoot,"models","generic","vehiclegeneric.txd"));}}
        entry.TxdPath=dictionaries.FirstOrDefault();entry.TextureFolder=folders.FirstOrDefault();

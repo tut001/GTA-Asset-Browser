@@ -20,7 +20,9 @@ namespace ThorAssetLibrary {
     &&(alpha==0||(a.IsAnalyzed()&&a.Transparent==(alpha==1)))
     &&SearchRanking.Eligible(a,plan,hideLod,hideRadar)).ToList();
    var hybrid=string.IsNullOrWhiteSpace(hybridQuery)?null:new HybridTextureSearch(hybridQuery);
-   return hideDuplicates?result.GroupBy(a=>string.IsNullOrEmpty(a.Hash)?"path:"+a.Path:"hash:"+a.Hash).Select(g=>g.OrderBy(a=>!plan.WantsLod&&SearchRanking.IsLod(a)).ThenBy(a=>!plan.WantsMap&&SearchRanking.IsRadar(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Strong(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Verified(a)).First()).ToList():result;
+   if(!hideDuplicates)return result;
+   var representatives=result.GroupBy(a=>string.IsNullOrEmpty(a.Hash)?"path:"+a.Path:"hash:"+a.DuplicateHash()).Select(g=>g.OrderBy(a=>!plan.WantsLod&&SearchRanking.IsLod(a)).ThenBy(a=>!plan.WantsMap&&SearchRanking.IsRadar(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Strong(a)).ThenByDescending(a=>hybrid!=null&&hybrid.Verified(a)).First()).ToList();
+   return representatives.GroupBy(a=>a.PixelHash==null?"native:"+(a.DuplicateHash()??a.Path):"pixel:"+a.PixelHash).Select(g=>g.First()).ToList();
   }
  }
 }

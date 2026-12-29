@@ -40,6 +40,22 @@ static class GtaTests {
   using var n=new MemoryStream();using var nw=new BinaryWriter(n);nw.Write(9u);nw.Write(0u);var name=new byte[32];Encoding.ASCII.GetBytes("red").CopyTo(name,0);nw.Write(name);nw.Write(new byte[32]);nw.Write(0u);nw.Write(0x31545844u);nw.Write((ushort)4);nw.Write((ushort)4);nw.Write((byte)16);nw.Write((byte)1);nw.Write((byte)4);nw.Write((byte)8);nw.Write(8u);nw.Write(block);
   var native=Chunk(0x15,Chunk(1,n.ToArray()));var txd=Chunk(0x16,native);var textures=GtaTxd.Decode(txd,_=>{},CancellationToken.None).ToArray();
   check(textures.Length==1&&textures[0].Name=="red"&&textures[0].Width==4&&textures[0].Bgra.SequenceEqual(red),"TXD native chunk extraction");
+  var firstNative=n.ToArray();var withMips=firstNative.Concat(new byte[]{8,0,0,0,1,2,3,4,5,6,7,8}).ToArray();withMips[85]=2;
+  var changedNative=(byte[])firstNative.Clone();changedNative[92]=255;
+  using(var sha=System.Security.Cryptography.SHA256.Create()){
+   var baseA=GtaTxd.BaseFingerprint(firstNative,0,firstNative.Length,sha);
+   var baseB=GtaTxd.BaseFingerprint(withMips,0,withMips.Length,sha);
+   var baseC=GtaTxd.BaseFingerprint(changedNative,0,changedNative.Length,sha);
+   check(baseA!=null&&baseA==baseB&&baseA!=baseC,"duplicate identity ignores lower mipmaps, preserves different top-level raster");
+   check(GtaTxd.PixelFingerprint(GtaTxd.DecodeNative(firstNative))==GtaTxd.PixelFingerprint(GtaTxd.DecodeNative(withMips)),"decoded pixel fingerprint ignores mipmaps");
+   var a1=new Asset{Path="road1.png",Width=4,Height=4,Hash=new string('a',64),BaseHash=baseA};
+   var a2=new Asset{Path="road2.png",Width=4,Height=4,Hash=new string('b',64),BaseHash=baseB};
+   var a3=new Asset{Path="road3.png",Width=4,Height=4,Hash=new string('c',64),BaseHash=baseC};
+   var all=new[]{a1,a2,a3};var empty=new System.Collections.Generic.HashSet<string>();
+   check(AssetSearch.Filter(all,"",null,empty,empty,0,true).Count==2&&AssetSearch.Filter(all,"",null,empty,empty,0,false).Count==3,"Hide identical removes equivalent base images, not different pixels");
+   AiIndexPlan.ReuseEquivalent(all,key=>key==a2.Hash);
+   check(a1.SearchHash()==a2.Hash&&a3.SearchHash()==a3.Hash&&AiIndexPlan.Select(all,false,false).Count==2,"reuse existing AI vector for equivalent mip variants");
+  }
   string mountedTemp=Path.Combine(Path.GetTempPath(),"direct-img-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(mountedTemp);
   try{
    string img=Path.Combine(mountedTemp,"assets.img"),catalog=Path.Combine(mountedTemp,"catalog");

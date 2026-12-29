@@ -6,7 +6,7 @@ namespace ThorAssetLibrary {
   public int Width {get;set;} public int Height {get;set;} public bool Transparent {get;set;}
   public bool IsAnalyzed(){return Width>0&&Height>0&&!string.IsNullOrEmpty(Hash);}
   public string LodSource {get;set;}
-  public string Hash {get;set;} public string Thumb {get;set;} public string Format {get;set;}
+  public string Hash {get;set;} public string BaseHash {get;set;} public string PixelHash {get;set;} public string AiHash {get;set;} public string SearchHash() => AiHash??Hash; public string DuplicateHash() => BaseHash??Hash; public string Thumb {get;set;} public string Format {get;set;}
  }
  public sealed class LibraryData {
   public int Schema {get;set;} = 1;
