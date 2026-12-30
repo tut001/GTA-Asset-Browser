@@ -68,7 +68,7 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 RC13 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC14 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
    modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
@@ -190,14 +190,14 @@ namespace ThorAssetLibrary {
      var watch=Stopwatch.StartNew();
      var loaded=await Task.Run(()=>{
       var saved=store.Load();saved.UseNormalAi();if(saved.FavoriteTextures==null)saved.FavoriteTextures=new List<string>();if(saved.FavoriteModels==null)saved.FavoriteModels=new List<string>();saved.RepairExtractionAIResume();saved.RestoreExtractionAIPreference();
-      foreach(var root in saved.Folders)try{ArchiveIO.Register(root);}catch(IOException){}catch(UnauthorizedAccessException){}
+      foreach(var root in saved.Folders)try{ArchiveBrowseCache.Restore(store.Root,root,CancellationToken.None);if(ArchiveIO.Register(root))ArchiveBrowseCache.TryRemember(store.Root,root);}catch(IOException){}catch(UnauthorizedAccessException){}
       return saved;
      });
      if(IsDisposed)return;data.ApplyLoaded(loaded);
      int savedZoom=data.TileSize;zoom.Value=Math.Max(96,Math.Min(248,savedZoom));grid.Tile=zoom.Value;
      modelWorkspace.ApplySavedPreferences();RestoreWindowPlacement();frameLayout();UpdateLists();ClearFiltersCore(false);left.PerformLayout();left.Invalidate(true);zoom.Invalidate();
      SendMessage(search.Handle,0x1501,new IntPtr(1),"Search filenames…");altFilter=new AltMenuFilter(this);Application.AddMessageFilter(altFilter);wheelRouter=new HoverWheelRouter(this);Application.AddMessageFilter(wheelRouter);modelInput=new ModelInputActivity(this,modelWorkspace.NotifyActivity);Application.AddMessageFilter(modelInput);
-     startupLoading=false;top.Enabled=body.Enabled=true;Filter();cacheTimer.Tick+=(a,b)=>RefreshCacheUsage();cacheTimer.Start();BeginCacheMaintenance();status.Text=data.Folders.Count==0?"Add a folder to begin.":"Ready · "+data.Assets.Count.ToString("N0")+" textures";
+     startupLoading=false;top.Enabled=body.Enabled=true;Filter();cacheTimer.Tick+=(a,b)=>RefreshCacheUsage();cacheTimer.Start();BeginCacheMaintenance();status.Text=data.Folders.Any(r=>ArchiveBrowseCache.IsDirectRoot(store.Root,r)&&!ArchiveIO.IsMounted(r))?"An archive catalog is missing. Re-add the original GTA installation or IMG.":data.Folders.Count==0?"Add a folder to begin.":"Ready · "+data.Assets.Count.ToString("N0")+" textures";
      double catalogMs=watch.Elapsed.TotalMilliseconds;bool recovered=store.RecoveredFromBackup;
      if(recovered)MessageBox.Show(this,"The library index could not be read. The previous saved version was recovered. Your original index and backup are kept.","Recovered library",MessageBoxButtons.OK,MessageBoxIcon.Warning);
      // Neither model inference nor texture inference is started on launch.
@@ -424,24 +424,24 @@ namespace ThorAssetLibrary {
    if(added){UpdateLists();Save();modelWorkspace.SourcesChanged();StartScan(path);}
    else status.Text="Folder already added.";
   }
-  void AddGeneratedFolders(IEnumerable<string> paths){
-   if(data.ModelFolders==null)data.ModelFolders=new List<string>();var added=new List<string>();
+  void AddGeneratedFolders(IEnumerable<string> paths,ISet<string> rebuilt=null){
+   if(data.ModelFolders==null)data.ModelFolders=new List<string>();var added=new List<string>();bool refreshModels=false;
    foreach(var path in paths){
     var source=ArchiveBrowseCache.Source(path);
     if(source!=null){
      // A changed source produces a new cache revision; only one revision is registered.
      var oldRoots=data.Folders.Concat(data.ModelFolders).Distinct(StringComparer.OrdinalIgnoreCase).Where(f=>!string.Equals(f,path,StringComparison.OrdinalIgnoreCase)&&string.Equals(ArchiveBrowseCache.Source(f),source,StringComparison.OrdinalIgnoreCase)).ToArray();
-     foreach(var old in oldRoots){if(LibraryRelocation.Apply(data,old,path)){data.Assets.RemoveAll(a=>Within(a.Path,path));if(!added.Contains(path,StringComparer.OrdinalIgnoreCase))added.Add(path);}else{data.Folders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.ModelFolders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.Assets.RemoveAll(a=>Within(a.Path,old));}}
+     foreach(var old in oldRoots){try{ArchiveBrowseCache.Forget(store.Root,old);}catch(IOException){}catch(UnauthorizedAccessException){}if(LibraryRelocation.Apply(data,old,path)){data.Assets.RemoveAll(a=>Within(a.Path,path));if(!added.Contains(path,StringComparer.OrdinalIgnoreCase))added.Add(path);}else{data.Folders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.ModelFolders.RemoveAll(f=>string.Equals(f,old,StringComparison.OrdinalIgnoreCase));data.Assets.RemoveAll(a=>Within(a.Path,old));}}
     }
-    if(BrowserDefaults.RegisterFolder(data,path))added.Add(path);}
-   UpdateLists();Save();modelWorkspace.SourcesChanged();if(added.Count>0)StartScan(null,added.ToArray());
+    bool fresh=BrowserDefaults.RegisterFolder(data,path),recreated=rebuilt!=null&&rebuilt.Contains(path);if(!fresh&&recreated)refreshModels=true;if(fresh||recreated){if(!added.Contains(path,StringComparer.OrdinalIgnoreCase))added.Add(path);}}
+   UpdateLists();Save();if(refreshModels)modelWorkspace.Rescan();else modelWorkspace.SourcesChanged();if(added.Count>0)StartScan(null,added.ToArray());
   }
   void RemoveFolder(){RemoveSharedFolder(BrowserDefaults.LibraryAt(data.Folders,folders.SelectedIndex));}
   void RemoveSharedFolder(string root){
    if(root==null||scanning||startupLoading)return;
    if(MessageBox.Show(this,"Remove this folder from both workspaces? Original files will not be deleted.\n\n"+root,"Remove folder",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
    if(aiBusy&&!aiDownloading){aiRestart=false;aiToken?.Cancel();}
-   BrowserDefaults.UnregisterFolder(data,root);UpdateLists();modelWorkspace.SourcesChanged();Filter();Save();
+   BrowserDefaults.UnregisterFolder(data,root);try{ArchiveBrowseCache.Forget(store.Root,root);}catch(IOException){}catch(UnauthorizedAccessException){}UpdateLists();modelWorkspace.SourcesChanged();Filter();Save();
   }
   void StartScan()=>StartScan(null);
   async void StartScan(string onlyRoot,string[] onlyRoots=null){
@@ -628,7 +628,7 @@ namespace ThorAssetLibrary {
    smartButton.Enabled=false;UpdateSmartControls();
    scanToken=new CancellationTokenSource();var token=scanToken.Token;add.Enabled=remove.Enabled=refresh.Enabled=false;cancel.Enabled=true;FooterProgress("Suspending AI before extraction…",0,0);
    var report=new Progress<Tuple<string,int,int>>(v=>{if(gtaExtracting&&!closing)FooterProgress(v.Item1,v.Item2,v.Item3);});
-   var importWatch=Stopwatch.StartNew();int reusedSources=0;var generatedFolders=new List<string>();int modelsCount=0,dictCount=0,pngCount=0,warningsCount=0;bool finished=false;string outcome=null;long heartbeat=Stopwatch.GetTimestamp();
+   var importWatch=Stopwatch.StartNew();int reusedSources=0;var generatedFolders=new List<string>();var rebuilt=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int modelsCount=0,dictCount=0,pngCount=0,warningsCount=0;bool finished=false;string outcome=null;long heartbeat=Stopwatch.GetTimestamp();
    using(var beat=new TimerAlias{Interval=250}){
     beat.Tick+=(o,e)=>Interlocked.Exchange(ref heartbeat,Stopwatch.GetTimestamp());
     Func<bool> responsive=()=>Stopwatch.GetTimestamp()-Interlocked.Read(ref heartbeat)<30L*Stopwatch.Frequency;
@@ -642,11 +642,11 @@ namespace ThorAssetLibrary {
       string sourceStamp=browse?await Task.Run(()=>ArchiveBrowseCache.Fingerprint(source,external,token)):null;
       if(browse){
        var cached=ArchiveBrowseCache.Find(parent,source,sourceStamp,external);
-       if(cached!=null){await Task.Run(()=>ArchiveIO.Register(cached));generatedFolders.Add(cached);reusedSources++;continue;}
+       if(cached!=null){await Task.Run(()=>{ArchiveIO.Register(cached);ArchiveBrowseCache.TryRemember(store.Root,cached);});generatedFolders.Add(cached);reusedSources++;continue;}
        output=ArchiveBrowseCache.NewCache(parent,source,external);
        string target=output;FooterProgress("Reading GTA archive directories…",0,0);
-       var mounted=await Task.Run(()=>{var result=GtaImport.Generate(source,target,token,update,null,true,external,true);token.ThrowIfCancellationRequested();ArchiveBrowseCache.Complete(target,source,sourceStamp,external);ArchiveIO.Register(target);return result;});
-       modelsCount+=mounted.Models;dictCount+=mounted.Dictionaries;pngCount+=mounted.Textures;warningsCount+=mounted.Warnings;generatedFolders.Add(target);continue;
+       var mounted=await Task.Run(()=>{var result=GtaImport.Generate(source,target,token,update,null,true,external,true);token.ThrowIfCancellationRequested();ArchiveBrowseCache.Complete(target,source,sourceStamp,external);ArchiveIO.Register(target);ArchiveBrowseCache.TryRemember(store.Root,target);return result;});
+       modelsCount+=mounted.Models;dictCount+=mounted.Dictionaries;pngCount+=mounted.Textures;warningsCount+=mounted.Warnings;generatedFolders.Add(target);rebuilt.Add(target);continue;
       }else output=GtaImport.NewOutput(parent,true,external?source:null);
       FooterProgress("Stage 1 · Extracting IMG files…",0,0);
       var dest=output;var raw=await Task.Run(()=>GtaExtractionWorker.Run(Application.ExecutablePath,source,dest,false,token,update,responsive,true,external));
@@ -685,7 +685,7 @@ namespace ThorAssetLibrary {
        if(finished&&generatedFolders.Count>0)register=MessageBox.Show(this,message+"\n\nAdd the generated folder(s) to both Textures and Models now?","GTA extraction",MessageBoxButtons.YesNo)==DialogResult.Yes;
        else MessageBox.Show(this,message,browse?"Add GTA source":"GTA extraction");}
       }finally{aiResumeDeferred=false;}
-      if(!IsDisposed){RefreshCacheUsage(true);if(register){if(!external&&!browse)data.LastRawTestPath=generatedFolders.Last();AddGeneratedFolders(generatedFolders);}else{Filter();textureAiAttempted=false;aiRestart=false;}}
+      if(!IsDisposed){RefreshCacheUsage(true);if(register){if(!external&&!browse)data.LastRawTestPath=generatedFolders.Last();AddGeneratedFolders(generatedFolders,rebuilt);}else{Filter();textureAiAttempted=false;aiRestart=false;}}
      }
     }
    }

@@ -14,14 +14,14 @@ that builds are signed before signing is actually enabled and verified.
   to be signed is required; confirm that a beta release qualifies.
 - After Windows smoke testing, publish an explicitly unsigned public beta
   (not v1.0 final) from the successful GitHub Actions artifact, with its
-  checksum and matching reviewed source tag. The RC13 executable's product
-  and file version is 1.0.0.13, so the corresponding tag is v1.0.0.13.
+  checksum and matching reviewed source tag. The RC14 executable's product
+  and file version is 1.0.0.14, so the corresponding tag is v1.0.0.14.
 
 ## Publish the beta after Windows smoke testing
 
 Open Actions > Windows build and tests (unsigned) > Run workflow.
 Choose main, enable publish_beta, and enter the exact reviewed version
-(for RC13: 1.0.0.13). This deliberately manual action rebuilds, tests and checks
+(for RC14: 1.0.0.14). This deliberately manual action rebuilds, tests and checks
 the artifact, then publishes an unsigned GitHub prerelease with its checksum
 and matching source tag. Ordinary push and pull request builds never publish.
 If the workflow is unavailable, publish the successful Windows candidate

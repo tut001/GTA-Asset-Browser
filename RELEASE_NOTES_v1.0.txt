@@ -213,3 +213,12 @@ RC13 — visibility labels and legacy archive cache cleanup
 - Explicit cleanup includes unused marked legacy extracts with available
   original sources. Active roots, favorites and project references remain
   protected; no automatic removal of old extracts or AI data.
+
+RC14 — recover direct archive metadata after cache deletion
+- Save the registered direct archive catalog's metadata under Data, without
+  copying game assets. On restart recover a missing catalog at the same path
+  when the source fingerprint still matches. No full extraction or reanalysis.
+- Older missing catalogs without a recovery copy need to be re-added once.
+  A rebuilt source at an already registered path now rescans both workspaces.
+- Missing catalogs with unavailable or changed originals are not restored
+  blindly. Re-add the original source when the app reports a missing catalog.

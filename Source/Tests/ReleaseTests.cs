@@ -134,6 +134,22 @@ class ReleaseTests {
    File.AppendAllText(img,"changed");string changed=ArchiveBrowseCache.Fingerprint(img,true,CancellationToken.None);
    check(stamp!=changed&&ArchiveBrowseCache.Find(parent,img,changed,true)==null,"changed archive does not reuse stale cache");
    check(ArchiveBrowseCache.NewCache(parent,img,true)!=dest,"new cache revision does not overwrite previous files");
+   string directParent=Path.Combine(cacheDir,"Cache","Direct archive catalogs");
+   string direct=ArchiveBrowseCache.NewCache(directParent,img,true);Directory.CreateDirectory(direct);
+   new ArchiveIO.Builder(direct).Finish();ArchiveBrowseCache.Complete(direct,img,changed,true);
+   File.WriteAllText(Path.Combine(direct,"Asset associations.tsv"),"header");
+   File.WriteAllText(Path.Combine(direct,"test.dff"),"materialized file");
+   check(ArchiveBrowseCache.Remember(cacheDir,direct),"direct archive catalog recovery metadata saved outside Cache");
+   string recovery=Path.Combine(cacheDir,"Data","Archive catalog recovery",Path.GetFileName(direct));
+   check(!File.Exists(Path.Combine(recovery,"test.dff"))&&!ArchiveBrowseCache.Remember(cacheDir,dest),"recovery excludes materialized game assets and non-direct folders");
+   Directory.Delete(Path.Combine(cacheDir,"Cache"),true);
+   check(ArchiveBrowseCache.Restore(cacheDir,direct,CancellationToken.None)&&ArchiveIO.IsCatalog(direct)&&ArchiveBrowseCache.Source(direct)==img&&File.Exists(Path.Combine(direct,"Asset associations.tsv")),"deleted cache restores catalog and associated metadata at identical virtual paths");
+   Directory.Delete(Path.Combine(cacheDir,"Cache"),true);
+   File.AppendAllText(img,"new source");
+   check(!ArchiveBrowseCache.Restore(cacheDir,direct,CancellationToken.None)&&!Directory.Exists(direct),"changed source does not restore stale catalog");
+   ArchiveBrowseCache.Forget(cacheDir,direct);
+   check(!Directory.Exists(recovery)&&File.Exists(img),"forgetting recovery removes only copied metadata, preserves original");
+
   }finally{Directory.Delete(cacheDir,true);}
   string root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
   try{
