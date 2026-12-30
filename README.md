@@ -26,4 +26,4 @@ Report bugs via GitHub Issues with the application version and steps to reproduc
 
 **Favorites and visibility:** Favorites combines saved models and textures. The Visibility dropdown holds the hide filters. Texture and model browsers share the selected folder.
 
-**Disk cache:** click the cache size in the lower-right of either browser workspace, or open Settings > Manage disk cache. The dialog separates archive catalogs, thumbnails, and AI data. Thumbnail cleanup does not reset analysis. Unused archive cache removal requires confirmation.
+**Disk cache:** click the cache size in the lower-right of either browser workspace, or open Settings > Manage disk cache. The dialog separates direct archive catalogs, legacy extracted archives, thumbnails, and AI data, and lists cache folders by size. Thumbnail cleanup does not reset analysis. Explicit removal of unused archive caches requires confirmation and leaves registered folders, favorites and projects intact.

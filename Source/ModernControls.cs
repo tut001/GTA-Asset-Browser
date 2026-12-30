@@ -115,11 +115,11 @@ namespace ThorAssetLibrary {
  // The menu lives for the lifetime of its trigger. Disposing from Closed
  // destroys a handle while WinForms is still processing the closing click.
  internal static class VisibilityDropdown {
-  internal static void Attach(ModernButton anchor,params ModernToggle[] options){
+  internal static ContextMenuStrip Attach(ModernButton anchor,params ModernToggle[] options){
    var menu=new ContextMenuStrip{BackColor=Theme.Panel,ForeColor=Theme.Text};
-   foreach(var toggle in options){var item=new ToolStripMenuItem(toggle.Text);item.Click+=(o,e)=>toggle.Checked=!toggle.Checked;menu.Items.Add(item);}
-   menu.Opening+=(o,e)=>{for(int i=0;i<options.Length;i++)((ToolStripMenuItem)menu.Items[i]).Checked=options[i].Checked;};
-   DropdownTrigger.Attach(anchor,menu);
+   foreach(var toggle in options){var item=new ToolStripMenuItem(toggle.Text){ForeColor=Theme.Text};item.Click+=(o,e)=>toggle.Checked=!toggle.Checked;menu.Items.Add(item);}
+   menu.Opening+=(o,e)=>{for(int i=0;i<options.Length;i++){var item=(ToolStripMenuItem)menu.Items[i];item.Text=options[i].Text;item.Checked=options[i].Checked;}};
+   DropdownTrigger.Attach(anchor,menu);return menu;
   }
  }
  internal static class DropdownTrigger {
@@ -130,7 +130,19 @@ namespace ThorAssetLibrary {
     for(int i=0;i<20;i++){button.PerformClick();Application.DoEvents();if(!menu.Visible||menu.IsDisposed||!button.PopupOpen)throw new InvalidOperationException("Dropdown did not open.");button.PerformClick();Application.DoEvents();if(menu.Visible||menu.IsDisposed||button.PopupOpen)throw new InvalidOperationException("Dropdown did not close safely.");}
     button.PerformClick();Application.DoEvents();menu.Close(ToolStripDropDownCloseReason.CloseCalled);Application.DoEvents();if(menu.IsDisposed||button.PopupOpen)throw new InvalidOperationException("Outside dismissal failed.");
     button.PerformClick();Application.DoEvents();if(!menu.Visible)throw new InvalidOperationException("Menu cannot reopen.");
-    menu.Close();form.Close();if(!menu.IsDisposed)throw new InvalidOperationException("Dropdown owner failed to dispose menu.");
+    menu.Close();
+    var visibility=new ModernButton{Text="Visibility",Bounds=new Rectangle(10,55,140,30)};form.Controls.Add(visibility);
+    using(var duplicates=new ModernToggle{Text="Hide identical files",Checked=true})
+    using(var lod=new ModernToggle{Checked=true})
+    using(var radar=new ModernToggle{Checked=false}){
+     var visibilityMenu=VisibilityDropdown.Attach(visibility,duplicates,lod,radar);
+     lod.Text="Hide LOD textures";radar.Text="Hide radar textures";
+     visibility.PerformClick();Application.DoEvents();
+     if(!visibilityMenu.Visible||visibilityMenu.Items.Count!=3||visibilityMenu.Items[0].Text!=duplicates.Text||visibilityMenu.Items[1].Text!=lod.Text||visibilityMenu.Items[2].Text!=radar.Text||!((ToolStripMenuItem)visibilityMenu.Items[1]).Checked||((ToolStripMenuItem)visibilityMenu.Items[2]).Checked)throw new InvalidOperationException("Visibility labels or checked states are incorrect.");
+     ((ToolStripMenuItem)visibilityMenu.Items[2]).PerformClick();if(!radar.Checked)throw new InvalidOperationException("Visibility option did not toggle.");
+     visibilityMenu.Close();visibility.PerformClick();Application.DoEvents();if(!((ToolStripMenuItem)visibilityMenu.Items[2]).Checked)throw new InvalidOperationException("Visibility toggle state not refreshed.");visibilityMenu.Close();
+    }
+    form.Close();if(!menu.IsDisposed)throw new InvalidOperationException("Dropdown owner failed to dispose menu.");
    }
   }
   internal static void Attach(ModernButton anchor,ContextMenuStrip menu){

@@ -34,6 +34,17 @@ class ReleaseTests {
    check(CacheStorage.UnusedCatalogs(cacheFixture,new[]{Path.Combine(active,"favorite.png")}).SequenceEqual(new[]{unused}),"unused archive detection protects nested references and unknown folders");
    CacheStorage.DeleteUnused(cacheFixture,new[]{active,unused,unknown},new[]{active},CancellationToken.None);
    check(Directory.Exists(active)&&Directory.Exists(unknown)&&!Directory.Exists(unused)&&File.Exists(source),"explicit archive cleanup preserves active roots, unknown folders and original source");
+   string legacy=Path.Combine(cacheFixture,"Cache","Archive libraries");
+   string legacyUnused=Path.Combine(legacy,"old GTA"),legacyActive=Path.Combine(legacy,"active GTA"),legacyMissing=Path.Combine(legacy,"missing GTA"),legacyUnknown=Path.Combine(legacy,"unknown");
+   foreach(var d in new[]{legacyUnused,legacyActive,legacyMissing,legacyUnknown})Directory.CreateDirectory(d);
+   ArchiveBrowseCache.Complete(legacyUnused,source,"test",true);ArchiveBrowseCache.Complete(legacyActive,source,"test",true);ArchiveBrowseCache.Complete(legacyMissing,source+".missing","test",true);
+   File.WriteAllBytes(Path.Combine(legacyUnused,"extract.txd"),new byte[4096]);
+   var legacyUsage=CacheStorage.Read(cacheFixture,CancellationToken.None);
+   check(legacyUsage.LegacyArchives>=4096&&legacyUsage.Folders["Archive libraries"]==legacyUsage.LegacyArchives&&legacyUsage.OtherCache==0,"legacy extracted archives separately classified and counted");
+   var protectedPaths=new[]{active,Path.Combine(legacyActive,"project.dff")};
+   check(CacheStorage.UnusedCatalogs(cacheFixture,protectedPaths).SequenceEqual(new[]{legacyUnused})&&CacheStorage.IsLegacyArchive(legacyUnused),"legacy cleanup lists only unused marked roots with available originals");
+   CacheStorage.DeleteUnused(cacheFixture,new[]{legacyUnused,legacyActive,legacyMissing,legacyUnknown},protectedPaths,CancellationToken.None);
+   check(!Directory.Exists(legacyUnused)&&Directory.Exists(legacyActive)&&Directory.Exists(legacyMissing)&&Directory.Exists(legacyUnknown)&&File.Exists(source),"legacy cleanup preserves active project references, unmarked and missing-original roots");
    check(ToolbarGeometry.ModelCategoryHeight(900,156)==ToolbarGeometry.ModelCategoryHeight(900,84)-72,"category panel adjusts to expanded folder list");
   }finally{Directory.Delete(cacheFixture,true);}
   var unified=new LibraryData{LastRawTestPath="ghost"};unified.Folders.Add("textures");unified.ModelFolders.Add("models");unified.ModelFolders.Add("TEXTURES");

@@ -6,8 +6,9 @@ using System.Linq;
 using System.Threading;
 namespace ThorAssetLibrary {
  internal sealed class CacheUsage {
-  internal long TextureThumbs,ModelThumbs,ArchiveCatalogs,OtherCache,ApplicationData,AIData,Total;
-  internal long CacheBytes=>TextureThumbs+ModelThumbs+ArchiveCatalogs+OtherCache;
+  internal long TextureThumbs,ModelThumbs,ArchiveCatalogs,LegacyArchives,OtherCache,ApplicationData,AIData,Total;
+  internal readonly Dictionary<string,long> Folders=new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);
+  internal long CacheBytes=>TextureThumbs+ModelThumbs+ArchiveCatalogs+LegacyArchives+OtherCache;
  }
  internal static class CacheStorage {
   internal const string ModelThumbVersion="Model thumbnails v35";
@@ -28,9 +29,9 @@ namespace ThorAssetLibrary {
   static IEnumerable<DirectoryInfo> ModelDirs(string root)=>Children(new DirectoryInfo(Path.Combine(root,"Data"))).Where(d=>IsModelThumbDir(d.Name));
   internal static CacheUsage Read(string root,CancellationToken token){
    var result=new CacheUsage();var cache=new DirectoryInfo(Path.Combine(root,"Cache"));var data=new DirectoryInfo(Path.Combine(root,"Data"));
-   foreach(var d in Children(cache)){token.ThrowIfCancellationRequested();long bytes=Measure(d.FullName,token);if(CI.Equals(d.Name,"Texture thumbnails"))result.TextureThumbs+=bytes;else if(CI.Equals(d.Name,"Direct archive catalogs"))result.ArchiveCatalogs+=bytes;else result.OtherCache+=bytes;}
-   result.OtherCache+=Files(cache).Sum(Size);
-   foreach(var d in Children(data)){token.ThrowIfCancellationRequested();long bytes=Measure(d.FullName,token);if(IsModelThumbDir(d.Name))result.ModelThumbs+=bytes;else if(CI.Equals(d.Name,"SmartSearch")||CI.Equals(d.Name,"AdvancedVision"))result.AIData+=bytes;else result.ApplicationData+=bytes;}
+   foreach(var d in Children(cache)){token.ThrowIfCancellationRequested();long bytes=Measure(d.FullName,token);result.Folders[d.Name]=bytes;if(CI.Equals(d.Name,"Texture thumbnails"))result.TextureThumbs+=bytes;else if(CI.Equals(d.Name,"Direct archive catalogs"))result.ArchiveCatalogs+=bytes;else if(CI.Equals(d.Name,"Archive libraries"))result.LegacyArchives+=bytes;else result.OtherCache+=bytes;}
+   long loose=Files(cache).Sum(Size);result.OtherCache+=loose;if(loose>0)result.Folders["(loose cache files)"]=loose;
+   foreach(var d in Children(data)){token.ThrowIfCancellationRequested();long bytes=Measure(d.FullName,token);if(IsModelThumbDir(d.Name)){result.ModelThumbs+=bytes;result.Folders["Data / "+d.Name]=bytes;}else if(CI.Equals(d.Name,"SmartSearch")||CI.Equals(d.Name,"AdvancedVision"))result.AIData+=bytes;else result.ApplicationData+=bytes;}
    result.ApplicationData+=Files(data).Sum(Size);result.Total=result.CacheBytes+result.ApplicationData+result.AIData;
    // Count remaining portable app files as well (but not external libraries).
    var app=new DirectoryInfo(root);result.Total+=Files(app).Sum(Size);
@@ -57,10 +58,11 @@ namespace ThorAssetLibrary {
   // Old extracts may contain user-edited files. Never remove an archive
   // directory automatically, or one referenced by any registered source.
   static bool SourceAvailable(string path){string source=ArchiveBrowseCache.Source(path);return source!=null&&(File.Exists(source)||Directory.Exists(source))&&!BrowserDefaults.Under(source,path)&&!CI.Equals(source,path);}
+  internal static bool IsLegacyArchive(string path)=>CI.Equals(Path.GetFileName(Path.GetDirectoryName(path)),"Archive libraries");
   internal static string[] UnusedCatalogs(string root,IEnumerable<string> protectedPaths){
    var refs=protectedPaths.Where(x=>!string.IsNullOrWhiteSpace(x)).ToArray();
    bool Overlap(string a,string b){try{a=Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);b=Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);return CI.Equals(a,b)||a.StartsWith(b+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||b.StartsWith(a+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);}catch{return true;}}
-   return Children(new DirectoryInfo(Path.Combine(root,"Cache","Direct archive catalogs"))).Where(d=>!refs.Any(p=>Overlap(d.FullName,p))&&SourceAvailable(d.FullName)).Select(d=>d.FullName).ToArray();
+   return new[]{"Direct archive catalogs","Archive libraries"}.SelectMany(name=>Children(new DirectoryInfo(Path.Combine(root,"Cache",name)))).Where(d=>!refs.Any(p=>Overlap(d.FullName,p))&&SourceAvailable(d.FullName)).Select(d=>d.FullName).ToArray();
   }
   internal static long DeleteUnused(string root,IEnumerable<string> chosen,IEnumerable<string> protectedPaths,CancellationToken token){
    var allowed=new HashSet<string>(UnusedCatalogs(root,protectedPaths),CI);long freed=0;

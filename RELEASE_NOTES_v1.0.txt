@@ -204,3 +204,12 @@ RC12 — dropdown lifecycle, expandable folder lists and disk cache management
   Unused completed archive caches with available originals can be explicitly
   removed after confirmation; active/favorite/project references are protected.
   Previous extracted copies may account for multi-GB cache usage.
+
+RC13 — visibility labels and legacy archive cache cleanup
+- All three texture visibility labels are initialized before menu attachment
+  and refreshed along with check states whenever the menu opens.
+- Disk usage separates direct catalogs from old fully extracted archive
+  libraries and lists cache directories by size.
+- Explicit cleanup includes unused marked legacy extracts with available
+  original sources. Active roots, favorites and project references remain
+  protected; no automatic removal of old extracts or AI data.
