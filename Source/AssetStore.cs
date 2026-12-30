@@ -120,7 +120,7 @@ namespace ThorAssetLibrary {
   }
   // On-demand legacy-index check: same thumbnail pixels/rules as the visible badge.
   internal int? CheckSeamless(Asset a){
-   try{using(var b=LoadOrCreateThumbnail(a))return b==null?(int?)null:SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}
+   if(!SeamlessRules.Eligible(a.Path))return 0;try{using(var b=LoadOrCreateThumbnail(a))return b==null?(int?)null:SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}
    catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is ArgumentException||e is System.Runtime.InteropServices.ExternalException||e is OutOfMemoryException){return null;}
   }
   static bool HasTransparency(Bitmap b,CancellationToken token) {

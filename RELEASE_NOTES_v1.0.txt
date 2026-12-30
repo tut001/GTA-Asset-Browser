@@ -167,3 +167,25 @@ RC10 — multi-texture archive fix and live shader preview
 - Map-level shader preview and 3ds Max/Blender docking are planned separately.
 - Tested 433 automated C# checks locally; actual Windows UI and real IMG/PSD
   documents need smoke testing. The application remains unsigned.
+
+
+RC11 — consolidated browser controls and shading workspace
+- Visibility dropdown groups texture hide options and model LOD visibility.
+- Favorites opens a mixed model/texture view, with individual removal.
+- The first actual folder is selected by default; folder scope is shared
+  between Models and Textures. Source labels use original archive names.
+- Shading mode expands the model preview and embeds live override controls.
+  Supports saved RGB/grayscale 8- and 16-bit PSD composites (raw, RLE, ZIP
+  and ZIP prediction). Files without a valid merged composite still need
+  a compatible source image; errors are displayed in the override list.
+- Stricter seamless edge detection, excludes skin/vehicle atlas categories,
+  and invalidates previous seamless classifications without losing library data.
+- Model catalog refresh uses the previous available catalog during migration.
+  Filename/metadata results are visible before semantic ranking and thumbnail
+  generation continues during model preview loading.
+- Recognize vehicle metadata from GTA IDE files even for direct archives,
+  detect recognizable vehicle frame hierarchies, exclude damage and VLO parts,
+  resolve shared vehicles.txd and preserve vehicle color markers. Shared
+  vehicle dictionaries are not included when copying model packages.
+- Windows interactive validation is still required; no public beta or
+  signing request is submitted automatically.

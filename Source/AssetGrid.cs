@@ -81,7 +81,7 @@ namespace ThorAssetLibrary {
   }
   void Worker(){
    while(true){Asset a;lock(gate){if(stopping||requests.Count==0){workers--;return;}a=requests.Dequeue();inFlight.Add(a.Thumb);}
-    Bitmap b=null;int seam=0;try{b=store.LoadOrCreateThumbnail(a);if(b!=null)seam=a.SeamlessAxesV2??SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}catch{}
+    Bitmap b=null;int seam=0;try{b=store.LoadOrCreateThumbnail(a);if(b!=null)seam=!SeamlessRules.Eligible(a.Path)?0:a.SeamlessAxesV2??SeamlessRules.Detect(b.Width,b.Height,(x,y)=>b.GetPixel(x,y).ToArgb());}catch{}
     lock(gate){if(stopping){if(b!=null)b.Dispose();workers--;return;}results.Enqueue(new Loaded{Asset=a,Bitmap=b,Seam=seam});}
    }
   }

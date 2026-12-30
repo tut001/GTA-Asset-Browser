@@ -14,7 +14,7 @@ namespace ThorAssetLibrary {
   [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr wp,string lp);
   readonly Store store; LibraryData data;
   readonly AssetGrid grid;
-  readonly ModelWorkspace modelWorkspace;readonly ProjectWorkspace projectWorkspace;Action showProjectWorkspace;
+  readonly ModelWorkspace modelWorkspace;readonly ProjectWorkspace projectWorkspace;Action showProjectWorkspace;bool favoritesWorkspace,folderScopeInitialized;
   CancellationTokenSource searchToken;
   readonly TextBox search=new TextBox();
   Button filenameModeButton;
@@ -66,7 +66,7 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 RC10 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC11 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
    modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
@@ -103,20 +103,20 @@ namespace ThorAssetLibrary {
    libraryRows=left.RowStyles[3];
    left.Controls.Add(Header("Folders"),0,0);
    allLibraries=Button("All folders",()=>{if(folders.SelectedIndex>=0)folders.SelectedIndex=-1;else Filter();});left.Controls.Add(allLibraries,0,1);left.Controls.Add(add,0,2);
-   folders.Dock=DockStyle.Fill;folders.Changed+=()=>{if(!updating)Filter();};left.Controls.Add(folders,0,3);
+   folders.Dock=DockStyle.Fill;folders.Changed+=()=>{if(!updating){folderScopeInitialized=true;modelWorkspace.SetFolderScope(folders.SelectedValue);Filter();}};left.Controls.Add(folders,0,3);
    remove=Button("Remove folders",RemoveFolder);left.Controls.Add(remove,0,4);
    left.Controls.Add(Header("Resolution"),0,9);sizes.Dock=DockStyle.Fill;sizes.Changed+=Schedule;left.Controls.Add(sizes,0,10);
    left.Controls.Add(Header("File type"),0,11);formats.Dock=DockStyle.Fill;formats.Changed+=Schedule;left.Controls.Add(formats,0,12);
    left.Controls.Add(Header("Transparency"),0,13);alpha.Dock=DockStyle.Fill;alpha.SetValues(new[]{"All textures","Transparent pixels","Opaque"});alpha.SelectedIndex=0;alpha.Changed+=Schedule;left.Controls.Add(alpha,0,14);
    left.RowStyles[15].Height=0;left.RowStyles[16].Height=0;
-   duplicates.Text="Hide identical files";duplicates.Dock=DockStyle.Fill;duplicates.Changed+=Schedule;left.Controls.Add(duplicates,0,17);
-   hideLod.Text="Hide LOD textures";hideLod.Dock=DockStyle.Fill;hideLod.Changed+=AiVisibilityChanged;left.Controls.Add(hideLod,0,18);
-   hideRadar.Text="Hide radar textures";hideRadar.Dock=DockStyle.Fill;hideRadar.Changed+=AiVisibilityChanged;left.Controls.Add(hideRadar,0,19);
+   duplicates.Text="Hide identical files";duplicates.Dock=DockStyle.Fill;duplicates.Changed+=Schedule;var visibility=Button("Visibility ▾",()=>{});visibility.Click+=(o,e)=>VisibilityDropdown.Show(visibility,duplicates,hideLod,hideRadar);left.Controls.Add(visibility,0,17);
+   hideLod.Text="Hide LOD textures";hideLod.Dock=DockStyle.Fill;hideLod.Changed+=AiVisibilityChanged;left.RowStyles[18].Height=0;
+   hideRadar.Text="Hide radar textures";hideRadar.Dock=DockStyle.Fill;hideRadar.Changed+=AiVisibilityChanged;left.RowStyles[19].Height=0;
    broadResults.Text="Broader search results";broadResults.Dock=DockStyle.Fill;broadResults.Changed+=Schedule;left.Controls.Add(broadResults,0,20);
    left.Controls.Add(Header("Thumbnail size"),0,21);
    var zoom=new ModernSlider{Minimum=96,Maximum=248,Value=Math.Max(96,Math.Min(248,data.TileSize)),Dock=DockStyle.Fill};left.Controls.Add(zoom,0,22);
    grid=new AssetGrid(store){Dock=DockStyle.Fill,Margin=Padding.Empty,Tile=zoom.Value};zoom.Changed+=()=>{data.TileSize=zoom.Value;grid.Tile=zoom.Value;grid.LayoutGrid();};
-   favoriteOnly.Dock=DockStyle.Fill;favoriteOnly.Changed+=Schedule;left.Controls.Add(favoriteOnly,0,5);left.Controls.Add(Button("Search by image…",ChooseReference),0,7);left.RowStyles[8].Height=0;collectionsButton=Button("Projects…",OpenCollections);left.Controls.Add(collectionsButton,0,6);body.Controls.Add(left,0,0);
+   favoriteOnly.Dock=DockStyle.Fill;favoriteOnly.Changed+=Schedule;left.Controls.Add(Button("Favorites",()=>{favoritesWorkspace=true;showProjectWorkspace?.Invoke();}),0,5);left.Controls.Add(Button("Search by image…",ChooseReference),0,7);left.RowStyles[8].Height=0;collectionsButton=Button("Projects…",OpenCollections);left.Controls.Add(collectionsButton,0,6);body.Controls.Add(left,0,0);
    var gridHost=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=Theme.Bg};
    resultFilters.Dock=DockStyle.None;resultFilters.Visible=false;grid.Dock=DockStyle.None;
    resultFilters.LabelFormatter=x=>x+" ("+(resultFacets?.Count(x)??0)+")";
@@ -153,21 +153,21 @@ namespace ThorAssetLibrary {
    showProjectWorkspace=()=>{
     if(gtaExtracting){MessageBox.Show(this,"Wait for extraction to finish.","Projects");return;}
     textureWorkspaceActive=false;textureAiAttempted=false;if(aiBusy&&!aiDownloading&&!manualAnalysis){aiRestart=false;aiToken?.Cancel();}
-    projectsActive=true;modelsActive=false;workspaceButton.Text="Projects ▾";foreach(var control in new Control[]{searchPanel,refresh,cancel,clear,smartButton})control.Visible=false;
-    body.Visible=footer.Visible=modelWorkspace.Visible=false;modelWorkspace.Cancel();projectWorkspace.Visible=true;projectWorkspace.BringToFront();projectWorkspace.Activate();frameLayout();
+    projectsActive=true;modelsActive=false;workspaceButton.Text=favoritesWorkspace?"Favorites ▾":"Projects ▾";foreach(var control in new Control[]{searchPanel,refresh,cancel,clear,smartButton})control.Visible=false;
+    body.Visible=footer.Visible=modelWorkspace.Visible=false;modelWorkspace.Cancel();projectWorkspace.Visible=true;projectWorkspace.BringToFront();projectWorkspace.Activate(favorites:favoritesWorkspace);frameLayout();
    };
-   modelWorkspace.ProjectsRequested+=()=>showProjectWorkspace();
+   modelWorkspace.ProjectsRequested+=()=>{favoritesWorkspace=false;showProjectWorkspace();};modelWorkspace.FavoritesRequested+=()=>{favoritesWorkspace=true;showProjectWorkspace();};modelWorkspace.FolderSelectionChanged+=root=>{updating=true;try{folders.SelectedIndex=root==null?-1:data.Folders.FindIndex(x=>string.Equals(x,root,StringComparison.OrdinalIgnoreCase));folderScopeInitialized=true;}finally{updating=false;}if(textureWorkspaceActive)Filter();};
    modelWorkspace.FolderMenuRequested+=anchor=>ShowFolderMenu(anchor,true);modelWorkspace.RemoveFolderRequested+=RemoveSharedFolder;
    projectWorkspace.BrowseRequested+=card=>{
     if(card.IsModel){switchWorkspace(true);modelWorkspace.RevealProjectModel(card.Path);}
     else{switchWorkspace(false);RevealProjectTexture(card.Path);}
    };
    
-   modelWorkspace.ShowMaterialsRequested+=names=>{if(names==null||names.Length==0)return;switchWorkspace(false);activeCollection=null;collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;updating=true;try{search.Clear();similarHash=null;referenceImage=null;favoriteOnly.Checked=false;folders.SelectedIndex=-1;sizes.ClearChecks();formats.ClearChecks();alpha.SelectedIndex=0;SetSeamless(false);data.TextureFilenameOnly=false;materialNames=new HashSet<string>(names,StringComparer.OrdinalIgnoreCase);}finally{updating=false;}UpdateSmartControls();Filter();};
+   modelWorkspace.ShowMaterialsRequested+=names=>{if(names==null||names.Length==0)return;switchWorkspace(false);activeCollection=null;collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;updating=true;try{search.Clear();similarHash=null;referenceImage=null;favoriteOnly.Checked=false;folders.SelectedIndex=-1;modelWorkspace.SetFolderScope(null);sizes.ClearChecks();formats.ClearChecks();alpha.SelectedIndex=0;SetSeamless(false);data.TextureFilenameOnly=false;materialNames=new HashSet<string>(names,StringComparer.OrdinalIgnoreCase);}finally{updating=false;}UpdateSmartControls();Filter();};
    workspaceMenu.Items.Add("Textures",null,(o,e)=>switchWorkspace(false));
    workspaceMenu.Items.Add("Models",null,(o,e)=>switchWorkspace(true));
-   workspaceMenu.Items.Add("Projects",null,(o,e)=>showProjectWorkspace());
-   workspaceMenu.Opening+=(o,e)=>{((ToolStripMenuItem)workspaceMenu.Items[0]).Checked=!modelsActive&&!projectsActive;((ToolStripMenuItem)workspaceMenu.Items[1]).Checked=modelsActive;((ToolStripMenuItem)workspaceMenu.Items[2]).Checked=projectsActive;};
+   workspaceMenu.Items.Add("Projects",null,(o,e)=>{favoritesWorkspace=false;showProjectWorkspace();});workspaceMenu.Items.Add("Favorites",null,(o,e)=>{favoritesWorkspace=true;showProjectWorkspace();});
+   workspaceMenu.Opening+=(o,e)=>{((ToolStripMenuItem)workspaceMenu.Items[0]).Checked=!modelsActive&&!projectsActive;((ToolStripMenuItem)workspaceMenu.Items[1]).Checked=modelsActive;((ToolStripMenuItem)workspaceMenu.Items[2]).Checked=projectsActive&&!favoritesWorkspace;((ToolStripMenuItem)workspaceMenu.Items[3]).Checked=projectsActive&&favoritesWorkspace;};
    workspaceButton.Click+=(o,e)=>{if(workspaceMenu.Visible)workspaceMenu.Close();else workspaceMenu.Show(workspaceButton,new Point(0,workspaceButton.Height));};
    ClientSizeChanged+=(o,e)=>frameLayout();frameLayout();
    grid.SelectionChanged+=UpdateSelection;grid.ThumbnailReady+=path=>{if(grid.Selected.Count==1&&grid.Selected.Contains(path))UpdateSelection();};grid.CopyRequested+=Copy;grid.OpenAsset+=ShowPreview;
@@ -178,7 +178,7 @@ namespace ThorAssetLibrary {
    menu.Opening+=(o,e)=>copyFolder.Enabled=grid.Selected.Count>0&&!copyingToFolder;
    grid.ContextMenuStrip=menu;
    debounce.Interval=160;debounce.Tick+=(o,e)=>{debounce.Stop();if(!updating)Filter();};
-   KeyPreview=true;KeyDown+=(o,e)=>{if(startupLoading)return;if(e.Control&&e.KeyCode==Keys.F){if(projectsActive)projectWorkspace.FocusSearch();else if(modelsActive)modelWorkspace.FocusSearch();else{search.Focus();search.SelectAll();}e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.F5&&!scanning){if(projectsActive)projectWorkspace.Activate();else if(modelsActive)modelWorkspace.Rescan();else StartScan();e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.Escape&&(scanning||manualAnalysis)){if(scanning)scanToken?.Cancel();else aiToken?.Cancel();e.SuppressKeyPress=true;}};
+   KeyPreview=true;KeyDown+=(o,e)=>{if(startupLoading)return;if(e.Control&&e.KeyCode==Keys.F){if(projectsActive)projectWorkspace.FocusSearch();else if(modelsActive)modelWorkspace.FocusSearch();else{search.Focus();search.SelectAll();}e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.F5&&!scanning){if(projectsActive)projectWorkspace.Activate(favorites:favoritesWorkspace);else if(modelsActive)modelWorkspace.Rescan();else StartScan();e.SuppressKeyPress=true;}else if(e.KeyCode==Keys.Escape&&(scanning||manualAnalysis)){if(scanning)scanToken?.Cancel();else aiToken?.Cancel();e.SuppressKeyPress=true;}};
    FormClosing+=ClosingForm;
    top.Enabled=false;body.Enabled=false;
    Shown+=async(o,e)=>{
@@ -216,7 +216,7 @@ namespace ThorAssetLibrary {
   void ClearFiltersCore(bool refresh){activeCollection=null;if(collectionsButton!=null){collectionsButton.Text="Projects…";collectionsButton.BackColor=Theme.Panel;}
    bool visibilityChanged=!hideLod.Checked||hideRadar.Checked!=BrowserDefaults.HideRadar;
    updating=true;debounce.Stop();similarHash=null;referenceImage=null;materialNames=null;search.Clear();sizes.ClearChecks();formats.ClearChecks();
-   resultFilters.ClearChecks();alpha.SelectedIndex=BrowserDefaults.Alpha;SetSeamless(false);duplicates.Checked=BrowserDefaults.HideIdentical;hideLod.Checked=true;hideRadar.Checked=BrowserDefaults.HideRadar;broadResults.Checked=false;favoriteOnly.Checked=false;folders.SelectedIndex=BrowserDefaults.LibraryIndex;
+   resultFilters.ClearChecks();alpha.SelectedIndex=BrowserDefaults.Alpha;SetSeamless(false);duplicates.Checked=BrowserDefaults.HideIdentical;hideLod.Checked=true;hideRadar.Checked=BrowserDefaults.HideRadar;broadResults.Checked=false;favoriteOnly.Checked=false;
    updating=false;UpdateSmartControls();if(refresh){Filter();if(visibilityChanged)RefreshAiForVisibility();}
   }
   void AiVisibilityChanged(){if(updating)return;Schedule();RefreshAiForVisibility();}
@@ -226,7 +226,7 @@ namespace ThorAssetLibrary {
   }
   void UpdateLists(){
    updating=true;
-   folders.SetValues(data.Folders);libraryRows.Height=folders.HeightForRows(Math.Min(5,Math.Max(1,data.Folders.Count)));
+   string prior=folders.SelectedValue;folders.SetValues(data.Folders);if(!folderScopeInitialized||(prior!=null&&folders.SelectedValue==null)){folders.SelectedIndex=data.Folders.Count>0?0:-1;folderScopeInitialized=data.Folders.Count>0;}modelWorkspace.SetFolderScope(folders.SelectedValue);libraryRows.Height=folders.HeightForRows(Math.Min(5,Math.Max(1,data.Folders.Count)));
    sizes.SetValues(AssetSearch.Resolutions(data.Assets));formats.SetValues(data.Assets.Select(a=>a.Format).Distinct().OrderBy(f=>f));
    updating=false;
   }
@@ -740,9 +740,9 @@ namespace ThorAssetLibrary {
   }
   void InspectTextureTags(){var a=Selected().FirstOrDefault();var engine=smart;if(a==null)return;AiAssetInfo.Open(this,Path.GetFileName(a.Path),engine!=null&&smartMode?(Func<string[]>)(()=>engine.InspectTags(a,null,CancellationToken.None)):null,null,null);}
   void AddToCollection(){projectWorkspace.RememberProject(CollectionDialog.Open(this,data,false,projectWorkspace.ActiveId,Selected().Select(a=>a.Path).ToArray(),Save,true));Filter(true);}
-  void OpenCollections(){showProjectWorkspace?.Invoke();}
+  void OpenCollections(){favoritesWorkspace=false;showProjectWorkspace?.Invoke();}
   void RevealProjectTexture(string path){
-   ClearFiltersCore(false);Filter();
+   ClearFiltersCore(false);updating=true;try{folders.SelectedIndex=data.Folders.FindIndex(r=>BrowserDefaults.Under(path,r));modelWorkspace.SetFolderScope(folders.SelectedValue);}finally{updating=false;}Filter();
    if(grid.SelectPath(path))return;
    updating=true;try{duplicates.Checked=false;hideLod.Checked=false;hideRadar.Checked=false;}finally{updating=false;}Filter();
    if(!grid.SelectPath(path))MessageBox.Show(this,"This texture is no longer indexed. Add its library or rescan.","Projects");

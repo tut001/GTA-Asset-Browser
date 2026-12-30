@@ -16,7 +16,7 @@ namespace ThorAssetLibrary {
   internal Asset Texture;
   internal string Name=>System.IO.Path.GetFileName(Path);
   internal string Category=>IsModel?(Model==null?"Model · unavailable":"Model · "+Model.Category):(Texture==null?"Texture · unavailable":"Texture · "+Texture.Width+" × "+Texture.Height);
-  internal static string ModelKey(ModelEntry m,bool colors)=>m.Path+"|"+m.SourceTicks+"|"+m.SourceSize+"|"+m.Category+"|"+string.Join("|",m.TextureDictionaries)+"|"+(colors&&ModelRenderData.IsVehicle(m.Category)?"colors":"neutral")+"|view"+m.PreferredView;
+  internal static string ModelKey(ModelEntry m,bool colors)=>m.Path+"|"+m.SourceTicks+"|"+m.SourceSize+"|"+m.Category+"|"+string.Join("|",m.TextureDictionaries)+"|"+(colors&&(ModelRenderData.IsVehicle(m.Category)||m.Category=="Uncategorized"||m.Category=="Models")?"colors":"neutral")+"|view"+m.PreferredView;
  }
  internal sealed class ProjectWorkspace:UserControl {
   readonly LibraryData data;readonly Store store;readonly Action save;readonly Func<Task<ModelEntry[]>> loadCatalog;
@@ -25,7 +25,7 @@ namespace ThorAssetLibrary {
   readonly ComboBox type=new ComboBox{Dock=DockStyle.Fill,DropDownStyle=ComboBoxStyle.DropDownList};
   readonly ProjectThumbnailGrid grid;readonly ModelPreview model=new ModelPreview{Dock=DockStyle.Fill};readonly PixelPreview texture=new PixelPreview{Dock=DockStyle.Fill,BackColor=Theme.Bg};
   readonly Label count=new Label{Dock=DockStyle.Fill,ForeColor=Theme.Muted,TextAlign=ContentAlignment.MiddleLeft},info=new Label{Dock=DockStyle.Fill,ForeColor=Theme.Muted,AutoEllipsis=true};
-  readonly Button rename,delete,copy,remove,location,browse,exportProject,workbench;
+  readonly Button rename,delete,copy,remove,location,browse,exportProject,workbench;readonly TableLayoutPanel projectLayout;bool favoritesMode;
   CancellationTokenSource packageWork;
   List<AssetCollection> shown=new List<AssetCollection>();Dictionary<string,ModelEntry> catalog=new Dictionary<string,ModelEntry>(StringComparer.OrdinalIgnoreCase);
   CancellationTokenSource previewWork;int activation;bool changing,active;string previewPath,preferredProject;
@@ -37,7 +37,7 @@ namespace ThorAssetLibrary {
    this.data=data;this.store=store;this.save=save;this.loadCatalog=loadCatalog;
    BackColor=Theme.Bg;ForeColor=Theme.Text;Font=Theme.Normal;
    grid=new ProjectThumbnailGrid(store){Dock=DockStyle.Fill,Tile=144};grid.Pause(true);
-   var layout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};
+   var layout=projectLayout=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};
    layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,225));layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
    // Use a split container so the same mixed view works at small and wide window sizes.
    
@@ -62,19 +62,20 @@ namespace ThorAssetLibrary {
    projects.SelectedIndexChanged+=(o,e)=>{if(changing)return;preferredProject=Current?.Id;search.Clear();type.SelectedIndex=0;RefreshCards(false);};
    search.TextChanged+=(o,e)=>{if(!changing)RefreshCards(false);};type.SelectedIndexChanged+=(o,e)=>{if(!changing)RefreshCards(false);};
    grid.Changed+=SelectionChanged;grid.CopyRequested+=Copy;grid.ItemActivated+=p=>Browse();grid.ItemDragRequested+=p=>{var paths=ArchiveIO.MaterializeMany(Selected().Select(x=>x.Path));if(paths.Length>0)grid.DoDragDrop(new DataObject(DataFormats.FileDrop,paths),DragDropEffects.Copy);};
-   var menu=new ContextMenuStrip();menu.Items.Add("Open in library",null,(o,e)=>Browse());menu.Items.Add("Copy selected files",null,(o,e)=>Copy());menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Remove from project",null,(o,e)=>Remove());grid.ItemMenuRequested+=point=>menu.Show(grid,point);Disposed+=(o,e)=>menu.Dispose();
+   var menu=new ContextMenuStrip();menu.Items.Add("Open in library",null,(o,e)=>Browse());menu.Items.Add("Copy selected files",null,(o,e)=>Copy());menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());var removeItem=menu.Items.Add("Remove from project",null,(o,e)=>Remove());menu.Opening+=(o,e)=>removeItem.Text=favoritesMode?"Remove from favorites":"Remove from project";grid.ItemMenuRequested+=point=>menu.Show(grid,point);Disposed+=(o,e)=>menu.Dispose();
    SelectionChanged();
   }
   static Label Header(string t)=>new Label{Text=t,Dock=DockStyle.Fill,Font=Theme.Heading,ForeColor=Theme.Text,TextAlign=ContentAlignment.MiddleLeft};
   static Button Button(string t,Action act){var b=new ModernButton{Text=t,Dock=DockStyle.Fill,BackColor=Theme.Control,ForeColor=Theme.Text,Margin=new Padding(3),Cursor=Cursors.Hand};b.Click+=(o,e)=>act();return b;}
-  internal async void Activate(string id=null){
+  internal async void Activate(string id=null,bool favorites=false){
+   favoritesMode=favorites;projectLayout.ColumnStyles[0].Width=favorites?0:225;remove.Text=favorites?"Remove from favorites":"Remove from project";search.Clear();type.SelectedIndex=0;
    active=true;grid.ShowColors=data.ShowVehicleColors;grid.Pause(false);RefreshProjects(id??ActiveId);int stamp=++activation;
    try{var entries=await loadCatalog();if(IsDisposed||!active||stamp!=activation)return;catalog=entries.Where(m=>m!=null&&!string.IsNullOrEmpty(m.Path)).GroupBy(m=>m.Path,StringComparer.OrdinalIgnoreCase).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.OrdinalIgnoreCase);RefreshCards(true);}catch(Exception){}
   }
   internal void Deactivate(){active=false;activation++;grid.Pause(true);previewWork?.Cancel();previewPath=null;model.SetModel(null);if(texture.Image!=null){var old=texture.Image;texture.Image=null;old.Dispose();}}
   internal void FocusSearch(){search.Focus();search.SelectAll();}
   void RefreshProjects(string id){
-   changing=true;try{shown=(data.Collections??new List<AssetCollection>()).Where(c=>c!=null).OrderBy(c=>c.Name,StringComparer.OrdinalIgnoreCase).ToList();projects.Items.Clear();foreach(var c in shown)projects.Items.Add(c.Name+" ("+(c.Paths(false).Count+c.Paths(true).Count)+")");int i=shown.FindIndex(c=>c.Id==id);projects.SelectedIndex=i>=0?i:shown.Count>0?0:-1;}finally{changing=false;}preferredProject=Current?.Id;RefreshCards(false);
+   changing=true;try{shown=favoritesMode?new List<AssetCollection>{new AssetCollection{Id="favorites",Name="Favorites",Textures=data.FavoriteTextures,Models=data.FavoriteModels}}:(data.Collections??new List<AssetCollection>()).Where(c=>c!=null).OrderBy(c=>c.Name,StringComparer.OrdinalIgnoreCase).ToList();projects.Items.Clear();foreach(var c in shown)projects.Items.Add(c.Name+" ("+(c.Paths(false).Count+c.Paths(true).Count)+")");int i=shown.FindIndex(c=>c.Id==id);projects.SelectedIndex=i>=0?i:shown.Count>0?0:-1;}finally{changing=false;}if(!favoritesMode)preferredProject=Current?.Id;RefreshCards(false);
   }
   void RefreshCards(bool preserve){
    var c=Current;var cards=new List<ProjectCard>();if(c!=null){var tex=new Dictionary<string,Asset>(StringComparer.OrdinalIgnoreCase);foreach(var a in data.Assets)if(a!=null&&!string.IsNullOrEmpty(a.Path))tex[a.Path]=a;
@@ -83,7 +84,7 @@ namespace ThorAssetLibrary {
      if(!string.IsNullOrWhiteSpace(search.Text)&&card.Name.IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)<0)continue;cards.Add(card);}
    }
    cards=cards.OrderBy(a=>a.Name,StringComparer.OrdinalIgnoreCase).ThenBy(a=>a.Path,StringComparer.OrdinalIgnoreCase).ToList();grid.SetItems(cards,preserve);count.Text=c==null?"Create a project to organize assets.":c.Name+"  ·  "+cards.Count+" shown  ·  "+c.Paths(true).Count+" models, "+c.Paths(false).Count+" textures";
-   rename.Enabled=delete.Enabled=c!=null;exportProject.Enabled=c!=null||packageWork!=null;SelectionChanged();
+   rename.Enabled=delete.Enabled=!favoritesMode&&c!=null;exportProject.Enabled=c!=null||packageWork!=null;SelectionChanged();
   }
   void NewProject(){string n=CollectionDialog.AskName(FindForm(),data,"New project","",null);if(n==null)return;var c=new AssetCollection{Name=n};if(data.Collections==null)data.Collections=new List<AssetCollection>();data.Collections.Add(c);save();search.Clear();type.SelectedIndex=0;RefreshProjects(c.Id);}
   void RenameProject(){var c=Current;if(c==null)return;string n=CollectionDialog.AskName(FindForm(),data,"Rename project",c.Name,c.Id);if(n==null)return;c.Name=n;save();RefreshProjects(c.Id);}

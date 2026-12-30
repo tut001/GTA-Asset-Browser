@@ -36,6 +36,17 @@ static class GtaTests {
    var map=PsdComposite.Decode(new MemoryStream(PsdFixture(rle,alpha)),CancellationToken.None);
    check(map.Width==2&&map.Height==1&&(uint)map.Pixels[0]==(alpha?0x80ff0000u:0xffff0000u)&&(uint)map.Pixels[1]==0xff00ff00u,"PSD merged RGB pixels and transparency "+rle+"/"+alpha);
   }
+  foreach(bool predicted in new[]{false,true}){
+   var raw=PsdFixture(false,false);int start=raw.Length-6;raw[start-1]=(byte)(predicted?3:2);var data=raw.Skip(start).ToArray();
+   if(predicted)for(int i=1;i<data.Length;i+=2)data[i]=unchecked((byte)(data[i]-data[i-1]));
+   using var zipOut=new MemoryStream();zipOut.Write(raw,0,start);zipOut.WriteByte(0x78);zipOut.WriteByte(0x9c);
+   using(var zip=new System.IO.Compression.DeflateStream(zipOut,System.IO.Compression.CompressionLevel.Optimal,true))zip.Write(data,0,data.Length);
+   var decoded=PsdComposite.Decode(new MemoryStream(zipOut.ToArray()),CancellationToken.None);
+   check((uint)decoded.Pixels[0]==0xffff0000u&&(uint)decoded.Pixels[1]==0xff00ff00u,"PSD ZIP composite "+predicted);
+  }
+  var raw16=PsdFixture(false,false);raw16[23]=16; // bit depth low byte
+  var wide=raw16.Take(raw16.Length-6).Concat(raw16.Skip(raw16.Length-6).SelectMany(v=>new[]{v,(byte)0})).ToArray();
+  var map16=PsdComposite.Decode(new MemoryStream(wide),CancellationToken.None);check((uint)map16.Pixels[0]==0xffff0000u,"PSD 16-bit composite");
   bool psdRejected=false;try{var bytes=PsdFixture(true,false);PsdComposite.Decode(new MemoryStream(bytes.Take(bytes.Length-1).ToArray()),CancellationToken.None);}catch(EndOfStreamException){psdRejected=true;}check(psdRejected,"truncated live PSD save rejected");
   var originalMap=new ModelTexture{Width=1,Height=1,Pixels=new[]{123}};
   var replacementMap=new ModelTexture{Width=1,Height=1,Pixels=new[]{456}};

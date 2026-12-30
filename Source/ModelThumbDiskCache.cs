@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 namespace ThorAssetLibrary {
  internal static class ModelThumbDiskCache {
-  static readonly string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","Model thumbnails v33");
+  static readonly string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","Model thumbnails v35");
   static int pruned;
   static string FileStamp(string p){try{ArchiveIO.Stat(p,out var size,out var ticks);return p+"|"+size+"|"+ticks;}catch{return p+"|missing";}}
   internal static string PathFor(ModelEntry entry,string key){

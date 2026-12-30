@@ -35,10 +35,10 @@ namespace ThorAssetLibrary {
      }
      if(entry.TextureDictionaries.Length==0){report.Missing++;report.Errors.Add(entry.Name+": No associated TXD found.");}
      foreach(var dict in entry.TextureDictionaries)try{
-      if(!ModelRenderData.IsVehicle(entry.Category)||!CI.Equals(Path.GetFileName(dict),"vehicle.txd"))CopyFile(dict,folder);var parent=Directory.GetParent(dict);
+      if(!ModelRenderData.IsVehicle(entry.Category)||!new[]{"vehicle.txd","vehicles.txd","vehiclegeneric.txd"}.Contains(Path.GetFileName(dict),CI))CopyFile(dict,folder);var parent=Directory.GetParent(dict);
       if(parent?.Parent!=null&&CI.Equals(parent.Name,"Texture dictionaries")){
        string pngFolder=Path.Combine(parent.Parent.FullName,"Textures",Path.GetFileNameWithoutExtension(dict));
-       if(ArchiveIO.HasFolder(pngFolder))foreach(string image in ArchiveIO.FolderFiles(pngFolder).Where(IsImage).Where(image=>!ModelRenderData.IsVehicle(entry.Category)||!CI.Equals(Path.GetFileName(dict),"vehicle.txd")||names.Contains(Path.GetFileNameWithoutExtension(image))))CopyFile(image,Path.Combine(folder,stem+"_Textures"));
+       if(ArchiveIO.HasFolder(pngFolder))foreach(string image in ArchiveIO.FolderFiles(pngFolder).Where(IsImage).Where(image=>!ModelRenderData.IsVehicle(entry.Category)||!new[]{"vehicle.txd","vehicles.txd","vehiclegeneric.txd"}.Contains(Path.GetFileName(dict),CI)||names.Contains(Path.GetFileNameWithoutExtension(image))))CopyFile(image,Path.Combine(folder,stem+"_Textures"));
       }
      }catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){report.Errors.Add(entry.Name+": "+ex.Message);}
      foreach(var source in entry.TextureFolders.Where(ArchiveIO.HasFolder))foreach(var name in names)foreach(var ext in new[]{".png",".jpg",".bmp"}){

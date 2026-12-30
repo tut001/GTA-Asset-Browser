@@ -18,8 +18,8 @@ static class ModelTests {
    Point(w,0,0,0);w.Write(1f);w.Write(1);w.Write(normals?1:0);Point(w,0,0,0);Point(w,1,0,0);Point(w,0,1,0);if(normals){Point(w,0,0,1);Point(w,0,1,0);Point(w,0,0,1);}}),material,skinned?Chunk(3,Chunk(0x116,new byte[0])):Chunk(3));
   var atomic=Chunk(20,Struct(w=>{w.Write(1);w.Write(0);w.Write(4);w.Write(0);}));var header=Struct(w=>{w.Write(vlo?2:1);w.Write(0);w.Write(0);});var geoms=Chunk(26,Struct(w=>w.Write(1)),geom);return vlo?Chunk(16,header,frame,geoms,Chunk(20,Struct(w=>{w.Write(0);w.Write(0);w.Write(4);w.Write(0);})),atomic):Chunk(16,header,frame,geoms,atomic);
  }
- static byte[] ExtrasFixture(){
-  string[] names={"chassis","door_dam","extra1","extra6","extra6_child","chassis_vlo"};
+ static byte[] ExtrasFixture(bool recognizable=false){
+  string[] names={recognizable?"chassis_dummy":"chassis","door_dam","extra1","extra6","extra6_child","chassis_vlo"};
   var frameParts=new System.Collections.Generic.List<byte[]>{Struct(w=>{w.Write(names.Length);for(int i=0;i<names.Length;i++){Point(w,1,0,0);Point(w,0,1,0);Point(w,0,0,1);Point(w,i,0,0);w.Write(i==4?3:i==0?-1:0);w.Write(0);}})};
   foreach(var name in names)frameParts.Add(Chunk(3,Chunk(0x253f2fe,Encoding.ASCII.GetBytes(name+"\0"))));
   var geom=Chunk(15,Struct(w=>{w.Write(0u);w.Write(1);w.Write(3);w.Write(1);w.Write((ushort)1);w.Write((ushort)0);w.Write((ushort)0);w.Write((ushort)2);Point(w,0,0,0);w.Write(1f);w.Write(1);w.Write(0);Point(w,0,0,0);Point(w,1,0,0);Point(w,0,1,0);}));
@@ -61,6 +61,15 @@ static class ModelTests {
   check(switches,"100 repeated motorcycle, bike, car, empty and all-category filter transitions");
   check(ModelCatalog.Filter(catalog,"motor","Vehicles/Motorcycles",catalogRoot,false).Count==2,"name/category/library filters compose with LOD toggle");
   check(ModelCatalog.Filter(catalog,"",null,catalogRoot,true).Count==3,"library filter respects directory boundary");
+  var standalone=Read(ExtrasFixture(true));check(standalone.IsVehicle&&standalone.Meshes.Count==4&&ModelRenderData.Build(standalone.Variant(),"Uncategorized",6000,CancellationToken.None).Vehicle,"standalone vehicle hierarchy enables vehicle rendering and removes damage and VLO");
+  string sharedRoot=Path.Combine(Path.GetTempPath(),"vehicle-catalog-"+Guid.NewGuid().ToString("N"));try{
+   var game=Path.Combine(sharedRoot,"game");var models=Path.Combine(game,"models");Directory.CreateDirectory(models);Directory.CreateDirectory(Path.Combine(game,"data"));File.WriteAllBytes(Path.Combine(models,"gta3.img"),new byte[0]);
+   File.WriteAllText(Path.Combine(game,"data","vehicles.ide"),"cars\n400, testcar, testcar, car, TESTCAR, TESTCAR, null, normal, 10, 0, 0, -1, 0.7, 0.7, 0\nend\n");
+   File.WriteAllBytes(Path.Combine(models,"vehicles.txd"),new byte[1]);
+   var assets=Path.Combine(sharedRoot,"assets");Directory.CreateDirectory(assets);File.WriteAllBytes(Path.Combine(assets,"testcar.dff"),ExtrasFixture(true));File.WriteAllBytes(Path.Combine(assets,"testcar.txd"),new byte[1]);
+   var resolved=ModelCatalog.Scan(new[]{assets},CancellationToken.None,game).Single();
+   check(ModelRenderData.IsVehicle(resolved.Category)&&resolved.TextureDictionaries.Select(Path.GetFileName).SequenceEqual(new[]{"testcar.txd","vehicles.txd"}),"vehicle IDE classification and shared vehicles.txd after model dictionary");
+  }finally{Directory.Delete(sharedRoot,true);}
   var withNormals=Read(Fixture(normals:true));check(withNormals.Meshes[0].Normals.Length==3&&withNormals.Meshes[0].Normals[1].Y==1,"DFF stored vertex normals retained");
   check(withNormals.Meshes[0].Colors[0]==0x3cff00,"DFF stored vehicle RGB material code retained");
   using(var reader=new BinaryReader(new MemoryStream(Fixture(vlo:true)))){var noLod=DffReader.Read(reader,CancellationToken.None,true);check(noLod.Meshes.Count==1&&noLod.Meshes[0].Points[0].X==10&&Read(Fixture(vlo:true)).Meshes.Count==2,"vehicle _vlo frame geometry excluded while original normal atomic remains");}

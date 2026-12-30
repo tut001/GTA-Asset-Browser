@@ -28,7 +28,7 @@ namespace ThorAssetLibrary {
   Rectangle Card(int i)=>new Rectangle(Pad+(i%Columns)*(CardW+Gap),Pad+(i/Columns)*RowH-scroll,CardW,CardH);
   Rectangle RailRect=>new Rectangle(Math.Max(0,Width-Rail),4,Rail-3,Math.Max(1,Height-8));
   Rectangle ThumbRect{get{var r=RailRect;int h=Math.Min(r.Height,Math.Max(20,(int)((long)r.Height*Math.Max(1,Height)/Math.Max(1,MaxScroll+Height))));return new Rectangle(r.X,r.Y+(MaxScroll==0?0:(int)((long)(r.Height-h)*scroll/MaxScroll)),r.Width,h);}}
-  string Key(ModelEntry m)=>m.Path+"|"+m.SourceTicks+"|"+m.SourceSize+"|"+m.Category+"|"+string.Join("|",m.TextureDictionaries)+"|"+(showColors&&ModelRenderData.IsVehicle(m.Category)?"colors":"neutral")+"|view"+m.PreferredView;
+  string Key(ModelEntry m)=>m.Path+"|"+m.SourceTicks+"|"+m.SourceSize+"|"+m.Category+"|"+string.Join("|",m.TextureDictionaries)+"|"+(showColors&&(ModelRenderData.IsVehicle(m.Category)||m.Category=="Uncategorized"||m.Category=="Models")?"colors":"neutral")+"|view"+m.PreferredView;
   internal ModelEntry[] CurrentItems=>items.ToArray();
   internal void SetItems(List<ModelEntry> next,bool preserve=false){
    string prior=SelectedValue;int oldScroll=scroll,first=First;var old=items;

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 namespace ThorAssetLibrary {
  sealed class ModernList:Control {
-  readonly List<string> values=new List<string>();
+  readonly List<string> values=new List<string>();readonly Dictionary<string,string> folderLabels=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
   readonly HashSet<string> checks=new HashSet<string>(StringComparer.Ordinal);
   readonly ToolTip tip=new ToolTip{InitialDelay=450};
   int selected=-1,offset,hover=-1,dragOrigin,offsetOrigin,wheelRemainder;bool dragging;
@@ -36,7 +36,7 @@ namespace ThorAssetLibrary {
   public void SetValues(IEnumerable<string> items){
    var next=items.ToArray();if(values.SequenceEqual(next))return;
    string old=selected>=0&&selected<values.Count?values[selected]:null;
-   values.Clear();values.AddRange(next);checks.IntersectWith(next);
+   values.Clear();values.AddRange(next);folderLabels.Clear();checks.IntersectWith(next);
    selected=old==null?-1:values.IndexOf(old);if(!Multiple&&!AllowNoSelection&&selected<0&&values.Count>0)selected=0;
    offset=Math.Min(offset,MaxOffset);hover=-1;itemDragStart=null;itemDragValue=null;Invalidate();
   }
@@ -44,7 +44,7 @@ namespace ThorAssetLibrary {
   public void SetChecked(string value,bool state){if(state)checks.Add(value);else checks.Remove(value);Invalidate();Changed?.Invoke();}
   void EnsureVisible(){if(selected<0)return;if(selected<offset)offset=selected;else if(selected>=offset+VisibleRows)offset=selected-VisibleRows+1;offset=Math.Max(0,Math.Min(offset,MaxOffset));}
   int RowAt(Point p){if(p.Y<Pad||p.Y>=Height-Pad||(MaxOffset>0&&p.X>=Width-Rail-5))return -1;int n=offset+(p.Y-Pad)/Row;return n>=values.Count||n>=offset+VisibleRows?-1:n;}
-  string LabelFor(string value){if(LabelFormatter!=null)return LabelFormatter(value);if(!FolderLabels||value=="All folders")return value;try{string end=System.IO.Path.GetFileName(value.TrimEnd('\\','/'));return string.IsNullOrEmpty(end)?value:end;}catch{return value;}}
+  string LabelFor(string value){if(LabelFormatter!=null)return LabelFormatter(value);if(!FolderLabels||value=="All folders")return value;try{if(folderLabels.TryGetValue(value,out var label))return label;string end=System.IO.Path.GetFileName((ArchiveBrowseCache.Source(value)??value).TrimEnd('\\','/'));return folderLabels[value]=string.IsNullOrEmpty(end)?value:end;}catch{return value;}}
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(Parent==null?Theme.Panel:Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;
    if(Width<3||Height<3)return;
@@ -111,5 +111,12 @@ namespace ThorAssetLibrary {
   protected override void OnMouseUp(MouseEventArgs e){Capture=false;base.OnMouseUp(e);}
   protected override bool IsInputKey(Keys k){return k==Keys.Left||k==Keys.Right||base.IsInputKey(k);}
   protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Left||e.KeyCode==Keys.Right){Value+=e.KeyCode==Keys.Left?-8:8;e.Handled=true;}base.OnKeyDown(e);}
+ }
+ internal static class VisibilityDropdown {
+  internal static void Show(Control anchor,params ModernToggle[] options){
+   var menu=new ContextMenuStrip{BackColor=Theme.Panel,ForeColor=Theme.Text};
+   foreach(var toggle in options){var item=new ToolStripMenuItem(toggle.Text){Checked=toggle.Checked,CheckOnClick=true};item.CheckedChanged+=(o,e)=>toggle.Checked=item.Checked;menu.Items.Add(item);}
+   menu.Closed+=(o,e)=>menu.Dispose();menu.Show(anchor,new System.Drawing.Point(0,anchor.Height));
+  }
  }
 }

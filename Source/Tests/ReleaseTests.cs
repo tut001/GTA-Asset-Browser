@@ -82,6 +82,8 @@ class ReleaseTests {
   check(!LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>false),"missing vectors still require indexing");
   cached.SourceTicks=0;check(!LibraryIndexRecovery.ReuseModelVisual(cached,false,key=>true),"legacy unstamped catalog entry is verified");
   int Grey(int x)=>unchecked((int)0xff000000)|(x<<16)|(x<<8)|x;
+  check(!SeamlessRules.Eligible("root/Skins/Textures/bald.png")&&SeamlessRules.Eligible("root/World models/Textures/road.png"),"seamless excludes character atlases");
+  check(SeamlessRules.Detect(64,64,(x,y)=>x==63&&y>=20&&y<28?Grey(240):Grey(100))!=3,"localized seam mismatch cannot be averaged away");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(120))==3,"seamless both axes");
   check(SeamlessRules.Detect(16,16,(x,y)=>x==0||x==15||y==0||y==15?0:Grey(120))==0,"transparent empty cutout borders do not imply a seamless tile");
   check(SeamlessRules.Detect(16,16,(x,y)=>Grey(y*16))==1,"seamless horizontal only");

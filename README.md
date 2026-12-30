@@ -22,4 +22,6 @@ The original application source is licensed under GPL-3.0-only (see [LICENSE](LI
 
 Report bugs via GitHub Issues with the application version and steps to reproduce. Do not attach private files or game assets.
 
-**Live shader preview (experimental):** In Models, open Display > Shader overrides. Link a local texture image or compatible saved PSD to an existing material; the preview updates on subsequent saves. No game files are modified. See release notes for format limitations.
+**Live shader preview (experimental):** In Models, open Display > Shading mode. Link a local texture image or compatible saved RGB/grayscale PSD to an existing material; the preview updates on subsequent saves. No game files are modified. See release notes for format limitations.
+
+**Favorites and visibility:** Favorites combines saved models and textures. The Visibility dropdown holds the hide filters. Texture and model browsers share the selected folder.

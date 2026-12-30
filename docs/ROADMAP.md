@@ -7,7 +7,7 @@ classification, and rebuild categories locally without copying third-party
 catalog content. Avoid adding complexity to the first public release.
 
 ## Early follow-up: shader overrides
-RC10 introduces preview-only single-model material overrides and automatic
+RC11 includes a larger dedicated shading preview and preview-only single-model material overrides and automatic
 refresh on saved changes. Extend this with reliable PDN composite decoding,
 broader PSD compatibility, reusable override projects with relative links,
 and a map scene preview that can resolve GTA object IDs, positions, rotations,
@@ -17,10 +17,9 @@ global texture substitutions with explicit preview-only semantics.
 
 ## 3ds Max and Blender
 Design a small host integration rather than duplicating the index or model
-runtime. Allow bottom, left, right, and floating placements with responsive
-preview/list layout. In 3ds Max preserve timeline visibility/size and original
+runtime. Start with an optional right-side floating window owned by 3ds Max (pin / unpin); consider native right-side docking after testing the host integration. Keep a responsive preview/list layout. In 3ds Max preserve timeline visibility/size and original
 workspace state, restore on close or failure, and support Thor's Tools menu.
 In Blender prefer a native add-on with editor/sidebar or separate window
 rather than reparenting a foreign WinForms window. Opt-in direct imports
 should use host-native importer mechanisms and the existing user-owned
-assets. Neither integration is included in RC10.
+assets. Neither integration is included in RC11.

@@ -24,7 +24,7 @@ namespace ThorAssetLibrary {
    return ModelLighting.Flat;
   }
   internal static ModelRenderData Build(ModelData model,string category,int limit,CancellationToken token,bool playerPart=false,string modelName=null){
-   if(model.IsSkin&&!IsVehicle(category))category="Skins";
+   if(model.IsVehicle&&!IsVehicle(category))category="Vehicles";else if(model.IsSkin&&!IsVehicle(category))category="Skins";
    var p=new List<ModelPoint>();var n=new List<ModelPoint>();var uvs=new List<ModelUv>();var names=new List<string>();var nameMap=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);var f=new List<ModelFace>();int step=Math.Max(1,(int)Math.Ceiling(model.Triangles/(double)limit)),index=0;
    float minX=float.PositiveInfinity,maxX=float.NegativeInfinity,minY=minX,maxY=maxX,minZ=minX,maxZ=maxX;
    foreach(var m in model.Meshes){
