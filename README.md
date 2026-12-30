@@ -25,3 +25,5 @@ Report bugs via GitHub Issues with the application version and steps to reproduc
 **Live shader preview (experimental):** In Models, open Display > Shading mode. Link a local texture image or compatible saved RGB/grayscale PSD to an existing material; the preview updates on subsequent saves. No game files are modified. See release notes for format limitations.
 
 **Favorites and visibility:** Favorites combines saved models and textures. The Visibility dropdown holds the hide filters. Texture and model browsers share the selected folder.
+
+**Disk cache:** click the cache size in the lower-right of either browser workspace, or open Settings > Manage disk cache. The dialog separates archive catalogs, thumbnails, and AI data. Thumbnail cleanup does not reset analysis. Unused archive cache removal requires confirmation.

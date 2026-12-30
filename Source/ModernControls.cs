@@ -112,11 +112,61 @@ namespace ThorAssetLibrary {
   protected override bool IsInputKey(Keys k){return k==Keys.Left||k==Keys.Right||base.IsInputKey(k);}
   protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Left||e.KeyCode==Keys.Right){Value+=e.KeyCode==Keys.Left?-8:8;e.Handled=true;}base.OnKeyDown(e);}
  }
+ // The menu lives for the lifetime of its trigger. Disposing from Closed
+ // destroys a handle while WinForms is still processing the closing click.
  internal static class VisibilityDropdown {
-  internal static void Show(Control anchor,params ModernToggle[] options){
+  internal static void Attach(ModernButton anchor,params ModernToggle[] options){
    var menu=new ContextMenuStrip{BackColor=Theme.Panel,ForeColor=Theme.Text};
-   foreach(var toggle in options){var item=new ToolStripMenuItem(toggle.Text){Checked=toggle.Checked,CheckOnClick=true};item.CheckedChanged+=(o,e)=>toggle.Checked=item.Checked;menu.Items.Add(item);}
-   menu.Closed+=(o,e)=>menu.Dispose();menu.Show(anchor,new System.Drawing.Point(0,anchor.Height));
+   foreach(var toggle in options){var item=new ToolStripMenuItem(toggle.Text);item.Click+=(o,e)=>toggle.Checked=!toggle.Checked;menu.Items.Add(item);}
+   menu.Opening+=(o,e)=>{for(int i=0;i<options.Length;i++)((ToolStripMenuItem)menu.Items[i]).Checked=options[i].Checked;};
+   DropdownTrigger.Attach(anchor,menu);
   }
+ }
+ internal static class DropdownTrigger {
+  internal static void SmokeTest(){
+   using(var form=new Form{Size=new Size(320,180),ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,Location=new Point(50,50)}){
+    var button=new ModernButton{Text="Dropdown",Bounds=new Rectangle(10,10,140,30)};form.Controls.Add(button);
+    var menu=new ContextMenuStrip();menu.Items.Add("Option");Attach(button,menu);form.Show();Application.DoEvents();
+    for(int i=0;i<20;i++){button.PerformClick();Application.DoEvents();if(!menu.Visible||menu.IsDisposed||!button.PopupOpen)throw new InvalidOperationException("Dropdown did not open.");button.PerformClick();Application.DoEvents();if(menu.Visible||menu.IsDisposed||button.PopupOpen)throw new InvalidOperationException("Dropdown did not close safely.");}
+    button.PerformClick();Application.DoEvents();menu.Close(ToolStripDropDownCloseReason.CloseCalled);Application.DoEvents();if(menu.IsDisposed||button.PopupOpen)throw new InvalidOperationException("Outside dismissal failed.");
+    button.PerformClick();Application.DoEvents();if(!menu.Visible)throw new InvalidOperationException("Menu cannot reopen.");
+    menu.Close();form.Close();if(!menu.IsDisposed)throw new InvalidOperationException("Dropdown owner failed to dispose menu.");
+   }
+  }
+  internal static void Attach(ModernButton anchor,ContextMenuStrip menu){
+   anchor.ShowFocusRing=false;bool closedByAnchor=false;int closedAt=0;
+   menu.Closing+=(o,e)=>{closedByAnchor=e.CloseReason==ToolStripDropDownCloseReason.AppClicked&&!anchor.IsDisposed&&anchor.RectangleToScreen(anchor.ClientRectangle).Contains(Cursor.Position);if(closedByAnchor)closedAt=Environment.TickCount;};
+   menu.Opened+=(o,e)=>{anchor.PopupOpen=true;anchor.Invalidate();};
+   menu.Closed+=(o,e)=>{anchor.PopupOpen=false;if(!anchor.IsDisposed)anchor.Invalidate();};
+   anchor.Click+=(o,e)=>{
+    if(menu.IsDisposed||anchor.IsDisposed)return;
+    if(menu.Visible){menu.Close();closedByAnchor=false;return;}
+    if(closedByAnchor){closedByAnchor=false;if(unchecked(Environment.TickCount-closedAt)<500)return;}
+    menu.Show(anchor,new Point(0,anchor.Height));
+   };
+   anchor.VisibleChanged+=(o,e)=>{if(!anchor.Visible&&!menu.IsDisposed&&menu.Visible)menu.Close();};
+   anchor.Disposed+=(o,e)=>menu.Dispose();
+  }
+ }
+ // Dismiss a custom inspector without eating the click that should reach
+ // the viewport, grid, search field or other normal control.
+ internal sealed class InspectorDismissal:IMessageFilter,IDisposable {
+  readonly Control panel,anchor;readonly Action hide;Form owner;
+  internal InspectorDismissal(Control panel,Control anchor,Action hide){
+   this.panel=panel;this.anchor=anchor;this.hide=hide;Application.AddMessageFilter(this);
+   panel.VisibleChanged+=(o,e)=>{if(panel.Visible){var form=panel.FindForm();if(owner!=form){if(owner!=null)owner.Deactivate-=Deactivate;owner=form;if(owner!=null)owner.Deactivate+=Deactivate;}}};
+   panel.Disposed+=(o,e)=>Dispose();
+  }
+  void Deactivate(object o,EventArgs e){if(panel.Visible)hide();}
+  bool Contains(Control c)=>!c.IsDisposed&&c.Visible&&c.RectangleToScreen(c.ClientRectangle).Contains(Cursor.Position);
+  public bool PreFilterMessage(ref Message m){
+   if(panel.IsDisposed||!panel.Visible)return false;
+   bool escape=m.Msg==0x100&&(Keys)(int)m.WParam==Keys.Escape;
+   bool mouse=m.Msg==0x201||m.Msg==0x204||m.Msg==0x207||m.Msg==0x20B||m.Msg==0xA1||m.Msg==0xA4;
+   if(escape){hide();return true;}
+   if(mouse&&!Contains(panel)&&!Contains(anchor))hide();
+   return false;
+  }
+  public void Dispose(){Application.RemoveMessageFilter(this);if(owner!=null){owner.Deactivate-=Deactivate;owner=null;}}
  }
 }

@@ -32,6 +32,8 @@ namespace ThorAssetLibrary {
   string facetContext;
   readonly ModernToggle duplicates=new ModernToggle(),hideLod=new ModernToggle(),hideRadar=new ModernToggle(),broadResults=new ModernToggle();
   readonly Label count=new Label(),status=new Label(),detail=new Label();
+  readonly Label cacheLabel=new Label{Text="Cache: …",ForeColor=Theme.Muted,TextAlign=ContentAlignment.MiddleRight,Dock=DockStyle.Fill,Cursor=Cursors.Hand,AutoEllipsis=true};
+  readonly TimerAlias cacheTimer=new TimerAlias{Interval=120000};bool measuringCache,cacheDialogOpen;CacheUsage cacheUsage;
   readonly PixelPreview preview=new PixelPreview();readonly ComboBox previewChannel=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Fill};
   string previewKey;
   int previewGeneration;
@@ -66,7 +68,7 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 RC11 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC12 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
    modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
@@ -91,11 +93,11 @@ namespace ThorAssetLibrary {
     for(int i=0;i<controls.Length;i++){var r=bounds[i];controls[i].SetBounds(r.X,r.Y,r.Width,r.Height);}
    };
    top.Resize+=(o,e)=>toolbarLayout();
-   var footer=new TableLayoutPanel{Dock=DockStyle.Bottom,Height=42,ColumnCount=3,BackColor=Theme.Panel,Padding=new Padding(9,4,9,4)};
-   footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,175));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));
+   var footer=new TableLayoutPanel{Dock=DockStyle.Bottom,Height=42,ColumnCount=4,BackColor=Theme.Panel,Padding=new Padding(9,4,9,4)};
+   footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,175));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,130));
    status.Dock=DockStyle.Fill;status.AutoEllipsis=true;status.TextAlign=ContentAlignment.MiddleLeft;status.ForeColor=Theme.Muted;footer.Controls.Add(status,0,0);
    progress.Dock=DockStyle.Fill;progress.Visible=false;progress.Style=ProgressBarStyle.Marquee;footer.Controls.Add(progress,1,0);
-   count.Dock=DockStyle.Fill;count.TextAlign=ContentAlignment.MiddleRight;footer.Controls.Add(count,2,0);
+   count.Dock=DockStyle.Fill;count.TextAlign=ContentAlignment.MiddleRight;footer.Controls.Add(count,2,0);footer.Controls.Add(cacheLabel,3,0);cacheLabel.Click+=(o,e)=>ManageCache();modelWorkspace.CacheRequested+=ManageCache;
    var body=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1,BackColor=Theme.Bg,Margin=Padding.Empty};
    body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,225));body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,245));
    var left=new TableLayoutPanel{Dock=DockStyle.Fill,BackColor=Theme.Panel,ColumnCount=1,RowCount=23,Padding=new Padding(12),Margin=new Padding(0,0,1,0),AutoScroll=true};
@@ -109,7 +111,7 @@ namespace ThorAssetLibrary {
    left.Controls.Add(Header("File type"),0,11);formats.Dock=DockStyle.Fill;formats.Changed+=Schedule;left.Controls.Add(formats,0,12);
    left.Controls.Add(Header("Transparency"),0,13);alpha.Dock=DockStyle.Fill;alpha.SetValues(new[]{"All textures","Transparent pixels","Opaque"});alpha.SelectedIndex=0;alpha.Changed+=Schedule;left.Controls.Add(alpha,0,14);
    left.RowStyles[15].Height=0;left.RowStyles[16].Height=0;
-   duplicates.Text="Hide identical files";duplicates.Dock=DockStyle.Fill;duplicates.Changed+=Schedule;var visibility=Button("Visibility ▾",()=>{});visibility.Click+=(o,e)=>VisibilityDropdown.Show(visibility,duplicates,hideLod,hideRadar);left.Controls.Add(visibility,0,17);
+   duplicates.Text="Hide identical files";duplicates.Dock=DockStyle.Fill;duplicates.Changed+=Schedule;var visibility=(ModernButton)Button("Visibility ▾",()=>{});VisibilityDropdown.Attach(visibility,duplicates,hideLod,hideRadar);left.Controls.Add(visibility,0,17);
    hideLod.Text="Hide LOD textures";hideLod.Dock=DockStyle.Fill;hideLod.Changed+=AiVisibilityChanged;left.RowStyles[18].Height=0;
    hideRadar.Text="Hide radar textures";hideRadar.Dock=DockStyle.Fill;hideRadar.Changed+=AiVisibilityChanged;left.RowStyles[19].Height=0;
    broadResults.Text="Broader search results";broadResults.Dock=DockStyle.Fill;broadResults.Changed+=Schedule;left.Controls.Add(broadResults,0,20);
@@ -168,7 +170,7 @@ namespace ThorAssetLibrary {
    workspaceMenu.Items.Add("Models",null,(o,e)=>switchWorkspace(true));
    workspaceMenu.Items.Add("Projects",null,(o,e)=>{favoritesWorkspace=false;showProjectWorkspace();});workspaceMenu.Items.Add("Favorites",null,(o,e)=>{favoritesWorkspace=true;showProjectWorkspace();});
    workspaceMenu.Opening+=(o,e)=>{((ToolStripMenuItem)workspaceMenu.Items[0]).Checked=!modelsActive&&!projectsActive;((ToolStripMenuItem)workspaceMenu.Items[1]).Checked=modelsActive;((ToolStripMenuItem)workspaceMenu.Items[2]).Checked=projectsActive&&!favoritesWorkspace;((ToolStripMenuItem)workspaceMenu.Items[3]).Checked=projectsActive&&favoritesWorkspace;};
-   workspaceButton.Click+=(o,e)=>{if(workspaceMenu.Visible)workspaceMenu.Close();else workspaceMenu.Show(workspaceButton,new Point(0,workspaceButton.Height));};
+   DropdownTrigger.Attach((ModernButton)workspaceButton,workspaceMenu);
    ClientSizeChanged+=(o,e)=>frameLayout();frameLayout();
    grid.SelectionChanged+=UpdateSelection;grid.ThumbnailReady+=path=>{if(grid.Selected.Count==1&&grid.Selected.Contains(path))UpdateSelection();};grid.CopyRequested+=Copy;grid.OpenAsset+=ShowPreview;
    var menu=new ContextMenuStrip();menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Find similar textures",null,(o,e)=>FindSimilar());
@@ -195,7 +197,7 @@ namespace ThorAssetLibrary {
      int savedZoom=data.TileSize;zoom.Value=Math.Max(96,Math.Min(248,savedZoom));grid.Tile=zoom.Value;
      modelWorkspace.ApplySavedPreferences();RestoreWindowPlacement();frameLayout();UpdateLists();ClearFiltersCore(false);left.PerformLayout();left.Invalidate(true);zoom.Invalidate();
      SendMessage(search.Handle,0x1501,new IntPtr(1),"Search filenames…");altFilter=new AltMenuFilter(this);Application.AddMessageFilter(altFilter);wheelRouter=new HoverWheelRouter(this);Application.AddMessageFilter(wheelRouter);modelInput=new ModelInputActivity(this,modelWorkspace.NotifyActivity);Application.AddMessageFilter(modelInput);
-     startupLoading=false;top.Enabled=body.Enabled=true;Filter();status.Text=data.Folders.Count==0?"Add a folder to begin.":"Ready · "+data.Assets.Count.ToString("N0")+" textures";
+     startupLoading=false;top.Enabled=body.Enabled=true;Filter();cacheTimer.Tick+=(a,b)=>RefreshCacheUsage();cacheTimer.Start();BeginCacheMaintenance();status.Text=data.Folders.Count==0?"Add a folder to begin.":"Ready · "+data.Assets.Count.ToString("N0")+" textures";
      double catalogMs=watch.Elapsed.TotalMilliseconds;bool recovered=store.RecoveredFromBackup;
      if(recovered)MessageBox.Show(this,"The library index could not be read. The previous saved version was recovered. Your original index and backup are kept.","Recovered library",MessageBoxButtons.OK,MessageBoxIcon.Warning);
      // Neither model inference nor texture inference is started on launch.
@@ -203,7 +205,7 @@ namespace ThorAssetLibrary {
      try{File.AppendAllText(Path.Combine(store.DataDir,"startup-timing.txt"),DateTime.UtcNow.ToString("o")+" · catalog and UI "+catalogMs.ToString("0")+" ms"+Environment.NewLine);}catch{}
     }catch(Exception ex){if(!IsDisposed){status.Text="Could not open saved catalog: "+ex.Message;MessageBox.Show(this,ex.Message,"Open library",MessageBoxButtons.OK,MessageBoxIcon.Error);}}
    };
-   FormClosed+=(o,e)=>{if(IsHandleCreated)TaskbarIdentity.Apply(Handle,Application.ExecutablePath,true);workspaceMenu.Dispose();folderMenu.Dispose();seamlessToken?.Cancel();if(altFilter!=null)Application.RemoveMessageFilter(altFilter);if(wheelRouter!=null)Application.RemoveMessageFilter(wheelRouter);if(modelInput!=null)Application.RemoveMessageFilter(modelInput);if(searchToken!=null)searchToken.Cancel();if(smart!=null)smart.Dispose();};
+   FormClosed+=(o,e)=>{cacheTimer.Stop();cacheTimer.Dispose();if(IsHandleCreated)TaskbarIdentity.Apply(Handle,Application.ExecutablePath,true);folderMenu.Dispose();seamlessToken?.Cancel();if(altFilter!=null)Application.RemoveMessageFilter(altFilter);if(wheelRouter!=null)Application.RemoveMessageFilter(wheelRouter);if(modelInput!=null)Application.RemoveMessageFilter(modelInput);if(searchToken!=null)searchToken.Cancel();if(smart!=null)smart.Dispose();};
    batchTimer.Tick+=(o,e)=>DrainMetadata(true);discoveryTimer.Tick+=(o,e)=>DrainDiscovery();
    UpdateSelection();status.Text="Opening saved catalog…";
    int orphanCount=BrowserDefaults.Unassigned(data).Count;if(orphanCount>0)status.Text=orphanCount.ToString("N0")+" indexed textures have no registered library · add their source folder before rescanning.";
@@ -226,7 +228,7 @@ namespace ThorAssetLibrary {
   }
   void UpdateLists(){
    updating=true;
-   string prior=folders.SelectedValue;folders.SetValues(data.Folders);if(!folderScopeInitialized||(prior!=null&&folders.SelectedValue==null)){folders.SelectedIndex=data.Folders.Count>0?0:-1;folderScopeInitialized=data.Folders.Count>0;}modelWorkspace.SetFolderScope(folders.SelectedValue);libraryRows.Height=folders.HeightForRows(Math.Min(5,Math.Max(1,data.Folders.Count)));
+   string prior=folders.SelectedValue;folders.SetValues(data.Folders);if(!folderScopeInitialized||(prior!=null&&folders.SelectedValue==null)){folders.SelectedIndex=data.Folders.Count>0?0:-1;folderScopeInitialized=data.Folders.Count>0;}modelWorkspace.SetFolderScope(folders.SelectedValue);libraryRows.Height=folders.HeightForRows(Math.Max(1,data.Folders.Count));
    sizes.SetValues(AssetSearch.Resolutions(data.Assets));formats.SetValues(data.Assets.Select(a=>a.Format).Distinct().OrderBy(f=>f));
    updating=false;
   }
@@ -533,6 +535,48 @@ namespace ThorAssetLibrary {
     try{if(!LibraryRelocation.Apply(data,old,target)){MessageBox.Show(this,"Choose a different folder which is not an existing library or nested inside the old one.","Relocate library");return;}Save();UpdateLists();ResetSearch();modelWorkspace.Rescan();if(projectWorkspace.Visible)showProjectWorkspace?.Invoke();StartScan();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Relocate library");}
    }
   }
+  async void BeginCacheMaintenance(){
+   await Task.Delay(1500);if(IsDisposed)return;
+   try{await Task.Run(()=>CacheStorage.PruneThumbnails(store.Root,false,CancellationToken.None));}catch(IOException){}catch(UnauthorizedAccessException){}
+   RefreshCacheUsage();
+  }
+  async void RefreshCacheUsage(bool immediate=false){
+   if(IsDisposed||startupLoading||measuringCache||(!immediate&&(gtaExtracting||scanning)))return;
+   measuringCache=true;try{var value=await Task.Run(()=>CacheStorage.Read(store.Root,CancellationToken.None));if(IsDisposed)return;cacheUsage=value;string label="Cache: "+CacheStorage.Format(value.CacheBytes);cacheLabel.Text=label;modelWorkspace.SetCacheStatus(label);}
+   catch(IOException){}catch(UnauthorizedAccessException){}finally{measuringCache=false;}
+  }
+  string[] CacheProtectedPaths()=>data.Folders.Concat(data.ModelFolders??new List<string>()).Concat(new[]{data.LastGtaRoot,data.LastRawTestPath}).Concat(data.FavoriteTextures??new List<string>()).Concat(data.FavoriteModels??new List<string>()).Concat((data.Collections??new List<AssetCollection>()).Where(c=>c!=null).SelectMany(c=>c.Paths(false).Concat(c.Paths(true)))).Where(x=>!string.IsNullOrWhiteSpace(x)).ToArray();
+  void ManageCache(){
+   if(cacheDialogOpen||IsDisposed||startupLoading)return;cacheDialogOpen=true;
+   try{using(var dlg=new Form{Text="Disk usage and cache",StartPosition=FormStartPosition.CenterParent,Size=new Size(585,460),MinimumSize=new Size(530,420),BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Theme.Normal,ShowInTaskbar=false}){
+    var layout=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(14),ColumnCount=1,RowCount=5};layout.RowStyles.Add(new RowStyle(SizeType.Absolute,160));layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,42));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,42));layout.RowStyles.Add(new RowStyle(SizeType.Absolute,36));dlg.Controls.Add(layout);
+    var summary=new Label{Dock=DockStyle.Fill,Text="Measuring disk usage…",ForeColor=Theme.Text};layout.Controls.Add(summary,0,0);
+    var unused=new ListBox{Dock=DockStyle.Fill,BackColor=Theme.Control,ForeColor=Theme.Text,SelectionMode=SelectionMode.MultiExtended,HorizontalScrollbar=true};layout.Controls.Add(unused,0,1);
+    var row=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false};layout.Controls.Add(row,0,2);
+    var clearThumbs=Button("Clear thumbnails",()=>{});clearThumbs.Width=130;clearThumbs.Dock=DockStyle.None;row.Controls.Add(clearThumbs);
+    var clearUnused=Button("Remove selected unused caches",()=>{});clearUnused.Width=225;clearUnused.Dock=DockStyle.None;row.Controls.Add(clearUnused);
+    var note=new Label{Dock=DockStyle.Fill,Text="Only unused, completed caches with an available original source are listed. AI indexes, active libraries and favorites are preserved.",ForeColor=Theme.Muted};layout.Controls.Add(note,0,3);
+    var bottom=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false};layout.Controls.Add(bottom,0,4);var openCache=Button("Open cache folder",()=>Process.Start("explorer.exe",Path.Combine(store.Root,"Cache")));openCache.Width=150;openCache.Dock=DockStyle.None;bottom.Controls.Add(openCache);var close=Button("Close",()=>dlg.Close());close.Width=90;close.Dock=DockStyle.None;bottom.Controls.Add(close);
+    string[] paths=new string[0];bool running=false;
+    void Buttons(){close.Enabled=!running;clearThumbs.Enabled=!running;clearUnused.Enabled=!running&&unused.SelectedIndices.Count>0&&!scanning&&!gtaExtracting&&!copyingToFolder;}
+    async Task Read(){
+     running=true;Buttons();summary.Text="Measuring disk usage…";
+     try{var refs=CacheProtectedPaths();var report=await Task.Run(()=>{var usage=CacheStorage.Read(store.Root,CancellationToken.None);var candidates=CacheStorage.UnusedCatalogs(store.Root,refs);return Tuple.Create(usage,candidates,candidates.Select(x=>CacheStorage.Measure(x,CancellationToken.None)).ToArray());});
+      if(dlg.IsDisposed)return;var u=report.Item1;cacheUsage=u;string label="Cache: "+CacheStorage.Format(u.CacheBytes);cacheLabel.Text=label;modelWorkspace.SetCacheStatus(label);
+      summary.Text="Cache total: "+CacheStorage.Format(u.CacheBytes)+"   ·   Portable folder total: "+CacheStorage.Format(u.Total)+"\nTexture thumbnails: "+CacheStorage.Format(u.TextureThumbs)+"   ·   Model thumbnails: "+CacheStorage.Format(u.ModelThumbs)+"\nArchive catalogs / extracted copies: "+CacheStorage.Format(u.ArchiveCatalogs)+"\nOther cache: "+CacheStorage.Format(u.OtherCache)+"\nAI runtime and index: "+CacheStorage.Format(u.AIData)+" (not thumbnail cache)\nOther application data: "+CacheStorage.Format(u.ApplicationData)+"\nUnused archive caches:";
+      paths=report.Item2;unused.Items.Clear();for(int i=0;i<paths.Length;i++)unused.Items.Add(Path.GetFileName(paths[i])+"  —  "+CacheStorage.Format(report.Item3[i]));
+     }catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException){if(!dlg.IsDisposed)summary.Text="Unable to measure all folders: "+ex.Message;}
+     finally{running=false;if(!dlg.IsDisposed)Buttons();}
+    }
+    unused.SelectedIndexChanged+=(o,e)=>Buttons();
+    clearThumbs.Click+=async(o,e)=>{if(running)return;if(MessageBox.Show(dlg,"Clear saved thumbnail images? They will be regenerated when needed. This does not reset AI or libraries.","Clear thumbnails",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;running=true;Buttons();try{await Task.Run(()=>CacheStorage.PruneThumbnails(store.Root,true,CancellationToken.None));}finally{if(!dlg.IsDisposed)await Read();}};
+    clearUnused.Click+=async(o,e)=>{if(running||scanning||gtaExtracting||copyingToFolder)return;var chosen=unused.SelectedIndices.Cast<int>().Select(i=>paths[i]).ToArray();if(chosen.Length==0)return;
+     if(MessageBox.Show(dlg,"Permanently remove these unused cache folders? Any extracted or edited copies and pending clipboard file references in them will be removed. Original GTA source files and registered libraries are not deleted.\n\n"+string.Join("\n",chosen.Select(Path.GetFileName)),"Remove unused cache",MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
+     var refs=CacheProtectedPaths();running=true;Buttons();try{await Task.Run(()=>CacheStorage.DeleteUnused(store.Root,chosen,refs,CancellationToken.None));}finally{if(!dlg.IsDisposed)await Read();}
+    };
+    dlg.FormClosing+=(o,e)=>{if(running){e.Cancel=true;}};dlg.Shown+=async(o,e)=>await Read();Buttons();dlg.ShowDialog(this);
+   }}finally{cacheDialogOpen=false;RefreshCacheUsage(true);}
+  }
   void Settings(){
    if(gtaExtracting)return;
    using(var dlg=new Form{Text="Settings",ClientSize=new Size(510,Math.Min(620,Math.Max(320,Screen.FromControl(this).WorkingArea.Height-110))),MinimumSize=new Size(440,320),ShowInTaskbar=false,StartPosition=FormStartPosition.CenterParent,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Theme.Normal,FormBorderStyle=FormBorderStyle.Sizable,MaximizeBox=false,MinimizeBox=false}){
@@ -549,7 +593,7 @@ namespace ThorAssetLibrary {
     bool canAnalyze=smartMode&&!manualAnalysis&&!scanning;
     var textureAnalysis=Button("Analyze textures",()=>{dlg.Close();showTextureWorkspace?.Invoke();if(!aiBusy)StartAI();});textureAnalysis.Width=240;textureAnalysis.Dock=DockStyle.None;textureAnalysis.Enabled=canAnalyze&&!aiBusy;p.Controls.Add(textureAnalysis);
     var ocr=Button("Analyze visible text",()=>{dlg.Close();StartManualAnalysis("text",scope);});ocr.Width=240;ocr.Dock=DockStyle.None;ocr.Enabled=canAnalyze;p.Controls.Add(ocr);
-    p.Controls.Add(new Label{Text="Portable data and thumbnail cache",AutoSize=true,Margin=new Padding(0,20,0,0)});
+    p.Controls.Add(new Label{Text="Portable data and thumbnail cache",AutoSize=true,Margin=new Padding(0,20,0,0)});var cacheSettings=Button("Manage disk cache…",()=>{dlg.Close();ManageCache();});cacheSettings.Width=260;cacheSettings.Dock=DockStyle.None;p.Controls.Add(cacheSettings);
     var folderButton=Button("Open application data folder",()=>Process.Start("explorer.exe",store.Root));folderButton.Width=260;folderButton.Dock=DockStyle.None;p.Controls.Add(folderButton);var relocate=Button("Relocate library…",()=>{dlg.Close();RelocateLibrary();});relocate.Width=260;relocate.Dock=DockStyle.None;relocate.Enabled=!scanning&&!aiBusy&&!gtaExtracting;p.Controls.Add(relocate);
     var ok=Button("Save settings",async()=>{bool useGpu=gpu.Checked;dlg.Close();if(await ApplyTier("Normal",useGpu)&&smart!=null&&!smart.Installed)ToggleSmart();});ok.Width=180;ok.Height=34;ok.Dock=DockStyle.None;ok.BackColor=Theme.Selected;
     var footer=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,WrapContents=false,Padding=new Padding(8,6,8,6),BackColor=Theme.Bg};
@@ -638,7 +682,7 @@ namespace ThorAssetLibrary {
        if(finished&&generatedFolders.Count>0)register=MessageBox.Show(this,message+"\n\nAdd the generated folder(s) to both Textures and Models now?","GTA extraction",MessageBoxButtons.YesNo)==DialogResult.Yes;
        else MessageBox.Show(this,message,browse?"Add GTA source":"GTA extraction");}
       }finally{aiResumeDeferred=false;}
-      if(!IsDisposed){if(register){if(!external&&!browse)data.LastRawTestPath=generatedFolders.Last();AddGeneratedFolders(generatedFolders);}else{Filter();textureAiAttempted=false;aiRestart=false;}}
+      if(!IsDisposed){RefreshCacheUsage(true);if(register){if(!external&&!browse)data.LastRawTestPath=generatedFolders.Last();AddGeneratedFolders(generatedFolders);}else{Filter();textureAiAttempted=false;aiRestart=false;}}
      }
     }
    }

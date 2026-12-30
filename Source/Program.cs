@@ -7,9 +7,9 @@ using System.Reflection;
 [assembly:AssemblyTitle("GTA Asset Browser")]
 [assembly:AssemblyProduct("GTA Asset Browser")]
 [assembly:AssemblyCompany("Thor")]
-[assembly:AssemblyInformationalVersion("1.0.0.11")]
-[assembly:AssemblyVersion("1.0.0.11")]
-[assembly:AssemblyFileVersion("1.0.0.11")]
+[assembly:AssemblyInformationalVersion("1.0.0.12")]
+[assembly:AssemblyVersion("1.0.0.12")]
+[assembly:AssemblyFileVersion("1.0.0.12")]
 namespace ThorAssetLibrary {
  static class Program {
   internal static bool DevelopmentMode {

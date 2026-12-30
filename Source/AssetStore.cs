@@ -48,6 +48,7 @@ namespace ThorAssetLibrary {
    LibraryBinaryIndex.Write(temp,data,d=>Serializer().Serialize(d));
    LibraryIndexRecovery.Commit(temp,CompactPath,RecoveredFromBackup);RecoveredFromBackup=false;
   }
+  int thumbWrites;
   public string ThumbPath(Asset a) { return Path.Combine(ThumbDir,a.Thumb??""); }
   // Stage 2: complete metadata with a bounded worker pool; no thumbnail writes.
   public void Analyze(List<Asset> pending,CancellationToken token,Action<Asset> completed,Action<string> failed) {
@@ -112,7 +113,7 @@ namespace ThorAssetLibrary {
     try{
      using(var g=Graphics.FromImage(thumb)){g.CompositingMode=CompositingMode.SourceCopy;g.InterpolationMode=InterpolationMode.HighQualityBilinear;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.DrawImage(img,new Rectangle(0,0,w,h));}
      try{
-      string tmp=dest+".tmp";thumb.Save(tmp,ImageFormat.Png);if(!File.Exists(dest))File.Move(tmp,dest);else File.Delete(tmp);
+      string tmp=dest+".tmp";thumb.Save(tmp,ImageFormat.Png);if(!File.Exists(dest)){File.Move(tmp,dest);if(Interlocked.Increment(ref thumbWrites)%128==0)CacheStorage.Prune(ThumbDir,CacheStorage.TextureBudget,10000,CancellationToken.None);}else File.Delete(tmp);
      }catch(IOException){}catch(UnauthorizedAccessException){}catch(System.Runtime.InteropServices.ExternalException){}
      return thumb;
     }catch{thumb.Dispose();throw;}

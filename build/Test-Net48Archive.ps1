@@ -61,3 +61,7 @@ try {
   if ((Get-ChildItem $dest -Recurse -Filter *.png).Count -ne 0) { throw 'Unexpected bulk extraction' }
   Write-Host 'PASS .NET Framework SHA-256 provider and direct IMG mount'
 } finally { Remove-Item $root -Recurse -Force }
+
+# Exercise actual WinForms dropdown handles across repeated opens/closes.
+[void]$a.GetType('ThorAssetLibrary.DropdownTrigger').GetMethod('SmokeTest',$flags).Invoke($null,@())
+Write-Host 'PASS WinForms reusable dropdown lifecycle'

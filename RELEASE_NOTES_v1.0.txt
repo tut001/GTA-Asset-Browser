@@ -189,3 +189,18 @@ RC11 — consolidated browser controls and shading workspace
   vehicle dictionaries are not included when copying model packages.
 - Windows interactive validation is still required; no public beta or
   signing request is submitted automatically.
+
+RC12 — dropdown lifecycle, expandable folder lists and disk cache management
+- Visibility and workspace dropdowns reuse a single menu, support closing by
+  clicking their trigger again or elsewhere, and clear the open highlight.
+- Model Display inspector dismisses on outside click, Escape or deactivation.
+- Both folder lists expand to show all registered folders; the sidebar remains
+  scrollable on smaller windows.
+- Click the Cache label in the lower-right corner (Textures or Models), or
+  Settings > Manage disk cache, for a disk-use breakdown and cleanup controls.
+- Automatically prune obsolete model thumbnail images and bound current
+  thumbnail caches (128 MiB texture, 64 MiB model; periodic pruning).
+- Preserve AI model and index files and all registered archive catalogs.
+  Unused completed archive caches with available originals can be explicitly
+  removed after confirmation; active/favorite/project references are protected.
+  Previous extracted copies may account for multi-GB cache usage.

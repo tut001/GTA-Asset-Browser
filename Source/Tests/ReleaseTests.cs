@@ -20,6 +20,22 @@ class ReleaseTests {
   using(var cancellation=new CancellationTokenSource()){cancellation.Cancel();bool cancelled=false;try{activity.WaitForQuiet(cancellation.Token,350);}catch(OperationCanceledException){cancelled=true;}check(cancelled,"background AI wait observes cancellation");}
   now=1350;activity.WaitForQuiet(CancellationToken.None,350);check(activity.IsQuiet(350),"background AI resumes after renewed activity");
 
+  string cacheFixture=Path.Combine(Path.GetTempPath(),"gta-cache-test-"+Guid.NewGuid().ToString("N"));
+  try{
+   string thumbs=Path.Combine(cacheFixture,"Cache","Texture thumbnails");Directory.CreateDirectory(thumbs);File.WriteAllBytes(Path.Combine(thumbs,"old.png"),new byte[120]);File.WriteAllBytes(Path.Combine(thumbs,"keep.txt"),new byte[20]);
+   string old=Path.Combine(cacheFixture,"Data","Model thumbnails v33");Directory.CreateDirectory(old);File.WriteAllBytes(Path.Combine(old,"old.png"),new byte[45]);string ai=Path.Combine(cacheFixture,"Data","SmartSearch");Directory.CreateDirectory(ai);File.WriteAllBytes(Path.Combine(ai,"vectors.bin"),new byte[250]);
+   var usage=CacheStorage.Read(cacheFixture,CancellationToken.None);check(usage.CacheBytes==185&&usage.AIData==250&&usage.Total==435,"cache breakdown counts legacy thumbnails, separates AI data");
+   check(CacheStorage.PruneThumbnails(cacheFixture,false,CancellationToken.None)==45&&!File.Exists(Path.Combine(old,"old.png")),"obsolete thumbnail versions are pruned");
+   check(CacheStorage.Prune(thumbs,0,0,CancellationToken.None)==120&&File.Exists(Path.Combine(thumbs,"keep.txt"))&&File.Exists(Path.Combine(ai,"vectors.bin")),"thumbnail cleanup touches only PNG caches and preserves AI");
+   string source=Path.Combine(cacheFixture,"original.img");File.WriteAllText(source,"source");
+   string catalogs=Path.Combine(cacheFixture,"Cache","Direct archive catalogs");Directory.CreateDirectory(catalogs);
+   string active=Path.Combine(catalogs,"active"),unused=Path.Combine(catalogs,"unused"),unknown=Path.Combine(catalogs,"unknown");foreach(var d in new[]{active,unused,unknown})Directory.CreateDirectory(d);
+   ArchiveBrowseCache.Complete(active,source,"test",true);ArchiveBrowseCache.Complete(unused,source,"test",true);
+   check(CacheStorage.UnusedCatalogs(cacheFixture,new[]{Path.Combine(active,"favorite.png")}).SequenceEqual(new[]{unused}),"unused archive detection protects nested references and unknown folders");
+   CacheStorage.DeleteUnused(cacheFixture,new[]{active,unused,unknown},new[]{active},CancellationToken.None);
+   check(Directory.Exists(active)&&Directory.Exists(unknown)&&!Directory.Exists(unused)&&File.Exists(source),"explicit archive cleanup preserves active roots, unknown folders and original source");
+   check(ToolbarGeometry.ModelCategoryHeight(900,156)==ToolbarGeometry.ModelCategoryHeight(900,84)-72,"category panel adjusts to expanded folder list");
+  }finally{Directory.Delete(cacheFixture,true);}
   var unified=new LibraryData{LastRawTestPath="ghost"};unified.Folders.Add("textures");unified.ModelFolders.Add("models");unified.ModelFolders.Add("TEXTURES");
   BrowserDefaults.NormalizeFolders(unified);
   check(unified.Folders.SequenceEqual(new[]{"textures","models"})&&unified.ModelFolders.SequenceEqual(unified.Folders)&&unified.LastRawTestPath==null,"legacy folders unified; implicit ghost path not registered");
