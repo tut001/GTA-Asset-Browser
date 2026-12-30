@@ -101,12 +101,14 @@ namespace ThorAssetLibrary {
     new Definition("Dry soil","dry bare dirt or dusty soil"),
     new Definition("Mud","wet muddy earth"),
     new Definition("Gravel & stones","ground covered with small gravel stones")};
-   if(Has("wall|walls|plaster|stucco"))return new[]{
+   if(Has("wall|walls|plaster|stucco|wallpaper|wallpapers"))return new[]{
     new Definition("Brick walls","a vertical masonry brick wall texture"),
     new Definition("Concrete walls","a vertical bare concrete wall texture"),
     new Definition("Painted & plaster walls","a painted plaster or stucco wall surface"),
     new Definition("Stone walls","a wall constructed from stone masonry"),
-    new Definition("Cladding","a wall clad with metal or wooden panels")};
+    new Definition("Cladding","a wall clad with metal or wooden panels"),
+    new Definition("Wallpaper","a decorative patterned or floral interior wallpaper texture or wallpaper with borders"),
+    new Definition("Tiled walls","a ceramic square or rectangular tile material used on bathroom and kitchen walls")};
    if(Has("floor|floors|flooring"))return new[]{
     new Definition("Floor tiles","a tiled floor texture with joints"),
     new Definition("Wood flooring","a wooden plank or parquet floor"),

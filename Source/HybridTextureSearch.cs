@@ -12,6 +12,13 @@ namespace ThorAssetLibrary {
   static readonly Regex Grass=new Regex(@"grass(?:y|es)?(?:$|[^a-z]|dirt|sand|soil|rock|blend|ground|path|dead|dry|type|brown|green|patch)|(?:^|[^a-z])(?:lawn|turf)(?:$|[^a-z])",RegexOptions.IgnoreCase|RegexOptions.Compiled);
   static readonly Regex Dirt=new Regex(@"(?:dirt|soil|mud)(?:$|[^a-z]|grass|sand|rock|blend|ground|path)|(?:^|[^a-z])(?:dirt|soil)(?:dirty)?",RegexOptions.IgnoreCase|RegexOptions.Compiled);
   static readonly Regex Sidewalk=new Regex(@"sidewalks?|footpath|walkway|(?:^|[^a-z])(?:curb|kerb)(?:$|[^a-z])",RegexOptions.IgnoreCase|RegexOptions.Compiled);
+  // GTA interior wall names often concatenate the word, a room prefix and a
+  // numeric variant (HS2_2Wall4, Labluewall). Do not require a leading boundary.
+  static readonly Regex WallMaterial=new Regex(@"wall(?:s)?(?:$|[^a-z]|paper|tile|brick|plaster|paint|concrete|stone|wood|panel|stucco|board|blend|grunge)",RegexOptions.IgnoreCase|RegexOptions.Compiled);
+  static readonly Regex WallConflict=new Regex(@"(?:firewall|wallace|wallaby|wall[_-]?(?:clock|light|lamp|sign|logo|shadow|switch|socket|poster|picture|painting|phone|vent|fan|shelf|decal|graffiti)|(?:sign|logo|shadow|decal)[_-]?wall)",RegexOptions.IgnoreCase|RegexOptions.Compiled);
+  static readonly Regex Wallpaper=new Regex(@"wallpaper(?:s)?(?:$|[^a-z])",RegexOptions.IgnoreCase|RegexOptions.Compiled);
+  internal static bool GenericWall(string q)=>q=="wall"||q=="walls"||q=="wall texture"||q=="wall textures";
+  internal static bool WallpaperQuery(string q)=>q=="wallpaper"||q=="wallpapers"||q=="wallpaper texture"||q=="wallpaper textures";
   readonly string query;
   readonly Regex[] words;
   readonly bool protectedQuery,roadQuery;
@@ -27,6 +34,8 @@ namespace ThorAssetLibrary {
   internal bool Strong(Asset a){
    if(protectedQuery||query.Length<3)return false;
    string n=Name(a);
+   if(GenericWall(query))return !WallConflict.IsMatch(n)&&WallMaterial.IsMatch(n);
+   if(WallpaperQuery(query))return !WallConflict.IsMatch(n)&&Wallpaper.IsMatch(n);
    switch(query){
     case "sand":case "sandy":return !GroundConflict.IsMatch(n)&&!SandConflict.IsMatch(n)&&Sand.IsMatch(n);
     case "grass":case "grassy":return !GroundConflict.IsMatch(n)&&Grass.IsMatch(n);
@@ -42,6 +51,7 @@ namespace ThorAssetLibrary {
   internal bool Verified(Asset a){
    if(protectedQuery||words.Length==0)return false;
    if(Strong(a))return true;
+   if(GenericWall(query)||WallpaperQuery(query))return false;
    string n=Name(a);
    if(query=="sand"||query=="sandy")return !GroundConflict.IsMatch(n)&&!SandConflict.IsMatch(n)&&Sand.IsMatch(n);
    if(query=="grass"||query=="grassy"||query=="dirt"||query=="soil"||query=="mud"||query=="sidewalk"||query=="sidewalks"||query=="footpath"||query=="walkway")return false;

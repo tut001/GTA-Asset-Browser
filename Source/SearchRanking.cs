@@ -29,7 +29,7 @@ namespace ThorAssetLibrary {
    new[]{"metal|steel|iron|rust|aluminium|aluminum","metal plate or metallic surface"},
    new[]{"fabric|cloth|carpet|leather|textile","cloth, carpet, fabric or leather textile"},
    new[]{"brick|brickwork|bricks","small brick masonry pattern"},
-   new[]{"wall|walls|plaster|paint|painted|stucco","painted plaster or stucco wall"},
+   new[]{"wall|walls|plaster|paint|painted|stucco|wallpaper|wallpapers","painted plaster or stucco wall"},
    new[]{"tile|tiles|ceramic","ceramic tile surface with regular joints"},
    new[]{"floor|floors|flooring","an interior floor material surface"},
    new[]{"ceiling|ceilings|ceil","an architectural ceiling tile or panel surface"},
@@ -43,19 +43,22 @@ namespace ThorAssetLibrary {
    if(matched.Length==0)return;
    p.StrictMaterial=true;
    bool sidewalk=Has(q,@"\b(sidewalks?|footpath|walkway|curb|kerb|paving)\b");
-   bool wall=Has(q,@"\b(walls?|plaster|stucco)\b");
+   bool wall=Has(q,@"\b(walls?|plaster|stucco|wallpapers?)\b");
+   bool genericWall=HybridTextureSearch.GenericWall(q),wallpaper=HybridTextureSearch.WallpaperQuery(q);
    bool architectural=wall||Has(q,@"\b(floor|floors|flooring|ceiling|ceilings|ceil|roof|roofs|roofing)\b");
    bool grass=Has(q,@"\b(grass|grassy|lawn|turf)\b");
    bool dirt=Has(q,@"\b(dirt|soil|mud|earth)\b");
    if(Has(q,@"\b(sand|sandy|beach|dune)\b"))p.Positive=new[]{q,"a seamless texture of fine beach sand or desert sand","a sandy ground texture including natural sand blended with sparse grass, soil or small stones"};
    else if(sidewalk)p.Positive=new[]{q,"a top down pedestrian sidewalk texture with paving slabs and joints","a concrete or worn stone footpath, paved pedestrian walkway, curb edge or sidewalk blending into a street"};
+   else if(wallpaper)p.Positive=new[]{q,"a seamless room wallpaper texture with floral, ornamental or striped repeating pattern","a decorative interior wall covering with wallpaper border or wainscoting"};
+   else if(genericWall)p.Positive=new[]{q,"a flat interior or exterior wall surface material, plaster, brick, tiles or cladding","a decorative room wallpaper texture, patterned wall covering or painted wall with border and wainscoting"};
    else if(wall)p.Positive=new[]{q,"a vertical building wall surface texture of plaster, brick or cladding","a close-up architectural wall material with no floor or ground"};
    else if(grass)p.Positive=new[]{q,"a seamless close-up ground texture of grass blades or turf","a top down grassy lawn or grassy terrain texture"};
    else if(dirt)p.Positive=new[]{q,"a top down texture of bare soil and earthy dirt ground","a close-up brown muddy earth or dry soil ground texture"};
    p.Weights=new[]{.20f,.45f,.35f};
    // A sidewalk may be concrete/brick/stone; a wall may be made of
    // almost any material. Contrast by use, not incompatible material labels.
-   bool Compatible(string[] family)=>sidewalk&&Has(family[0],"concrete|rock|brick|tile")||architectural&&Has(family[0],"concrete|brick|rock|wood|metal|tile|plaster");
+   bool Compatible(string[] family)=>sidewalk&&Has(family[0],"concrete|rock|brick|tile")||architectural&&Has(family[0],"concrete|brick|rock|wood|metal|tile|plaster")||(genericWall||wallpaper)&&Has(family[0],"fabric|cloth");
    p.Negative=p.Negative.Concat(MaterialFamilies.Except(matched).Where(x=>!Compatible(x)).Select(x=>x[1])).Concat(new[]{"a game character clothing or body part texture atlas","a vehicle body panel or vehicle texture atlas","a furniture object texture atlas"}).ToArray();
    if(sidewalk)p.Negative=p.Negative.Concat(new[]{"an indoor ceramic floor or carpet texture","a vertical building wall surface","a motorway road with traffic lane markings"}).ToArray();
    if(wall)p.Negative=p.Negative.Concat(new[]{"an indoor floor surface or ceiling seen from above","a terrain ground surface texture"}).ToArray();

@@ -222,3 +222,10 @@ RC14 — recover direct archive metadata after cache deletion
   A rebuilt source at an already registered path now rescans both workspaces.
 - Missing catalogs with unavailable or changed originals are not restored
   blindly. Re-add the original source when the app reports a missing catalog.
+
+RC15 — wall search recall
+- Generic wall queries combine visual relevance with credible filename
+  matches, including concatenated GTA interior names such as HS2_2Wall4.
+- Include decorative wallpaper and tiled wall prompts and dynamic facets.
+- Keep existing road, color, OCR and brick-specific visual ranking paths.
+- No AI model download or full image re-index is required for these changes.

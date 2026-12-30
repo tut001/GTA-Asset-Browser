@@ -25,7 +25,8 @@ data, not the original GTA assets or AI model weights.
 Requires Windows with .NET Framework 4.8. The optional local AI runtime and
 model download separately and require additional storage; filename search
 works without AI. Initial AI indexing can take time but saved indexes are
-reused. The Cache label opens disk usage and cleanup controls.
+reused. Broad material queries combine visual ranking with credible filenames,
+including interior wall and wallpaper names. The Cache label opens disk usage and cleanup controls.
 
 ### Beta limitations
 
