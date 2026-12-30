@@ -148,3 +148,22 @@ RC9 — Windows IMG import compatibility
 - Added a Windows .NET Framework archive smoke test and an explicit, manually
   triggered unsigned beta publishing step. Normal builds do not publish.
 - Fast startup and automatic model analysis remain unchanged.
+
+RC10 — multi-texture archive fix and live shader preview
+- The Windows .NET Framework smoke test reproduced the RC9 hash-state error.
+  Full texture fingerprints and base-raster fingerprints now use independent
+  contexts and are explicitly reset. The Windows fixture includes multiple
+  native textures in one TXD, unlike the previous single-texture fixture.
+- Removed redundant model grid context entries (copy names, copy models with
+  textures, diagnostics) and texture grid context entries (copy files, preview).
+  Existing dedicated action buttons, keyboard shortcuts and previews remain.
+- Models > Display > Shader overrides: link up to 16 replacement texture files
+  by material name. Changes are preview-only and are reloaded automatically on
+  saves. Select another model to clear the session. PNG/JPEG/BMP/TIFF and saved
+  8-bit RGB PSD composites (raw or RLE; up to 4096 pixels per dimension,
+  preview downsampled to 2048) are supported. Photoshop Maximize Compatibility
+  should be enabled. PSD layers, ZIP-compressed PSD composites, PSB and native
+  Paint.NET PDN are not implemented. Original files are never changed.
+- Map-level shader preview and 3ds Max/Blender docking are planned separately.
+- Tested 433 automated C# checks locally; actual Windows UI and real IMG/PSD
+  documents need smoke testing. The application remains unsigned.

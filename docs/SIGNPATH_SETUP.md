@@ -14,14 +14,14 @@ that builds are signed before signing is actually enabled and verified.
   to be signed is required; confirm that a beta release qualifies.
 - After Windows smoke testing, publish an explicitly unsigned public beta
   (not v1.0 final) from the successful GitHub Actions artifact, with its
-  checksum and matching reviewed source tag. The RC9 executable's product
-  and file version is 1.0.0.9, so the corresponding tag is v1.0.0.9.
+  checksum and matching reviewed source tag. The RC10 executable's product
+  and file version is 1.0.0.10, so the corresponding tag is v1.0.0.10.
 
 ## Publish the beta after Windows smoke testing
 
 Open Actions > Windows build and tests (unsigned) > Run workflow.
 Choose main, enable publish_beta, and enter the exact reviewed version
-(for RC9: 1.0.0.9). This deliberately manual action rebuilds, tests and checks
+(for RC10: 1.0.0.10). This deliberately manual action rebuilds, tests and checks
 the artifact, then publishes an unsigned GitHub prerelease with its checksum
 and matching source tag. Ordinary push and pull request builds never publish.
 If the workflow is unavailable, publish the successful Windows candidate
@@ -46,7 +46,8 @@ artifact manually using the same tag.
   can remain private and the public team-role policy identify the maintainer
   solely by GitHub username. Provide accurate account information to SignPath.
 - Reputation: collect actual public release download counts, genuine GitHub
-  feedback, and the maintainer's published YouTube showcase. Do not claim
+  feedback, and the maintainer's published YouTube showcase.
+  Release asset download counts are available at https://api.github.com/repos/tut001/GTA-Asset-Browser/releases (download_count per asset; not unique users). Do not claim
   planned coverage or adoption as already achieved.
 
 ## After acceptance

@@ -21,3 +21,5 @@ Choose **Generate asset folder** only when a separate extracted library is desir
 The original application source is licensed under GPL-3.0-only (see [LICENSE](LICENSE)). Third-party components retain their own licenses. The license does not grant rights to Rockstar Games' assets, trademarks or other third-party content. The project is independent and not affiliated with Rockstar Games. Redistribution of the application is permitted under the applicable license terms; do not redistribute game content without the necessary rights.
 
 Report bugs via GitHub Issues with the application version and steps to reproduce. Do not attach private files or game assets.
+
+**Live shader preview (experimental):** In Models, open Display > Shader overrides. Link a local texture image or compatible saved PSD to an existing material; the preview updates on subsequent saves. No game files are modified. See release notes for format limitations.

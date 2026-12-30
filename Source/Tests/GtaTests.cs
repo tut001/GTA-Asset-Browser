@@ -15,12 +15,33 @@ static class GtaTests {
    var abc=Encoding.ASCII.GetBytes("abc");
    bool equal=true;
    for(int i=0;i<256;i++){
-    equal &= BitConverter.ToString(sha.ComputeHash(abc)).Replace("-","").ToLowerInvariant()==expected;
+    sha.Initialize();equal &= BitConverter.ToString(sha.ComputeHash(abc)).Replace("-","").ToLowerInvariant()==expected;
     sha.Initialize();sha.TransformBlock(abc,0,1,abc,0);sha.TransformFinalBlock(abc,1,2);
     equal &= BitConverter.ToString(sha.Hash).Replace("-","").ToLowerInvariant()==expected;
    }
    check(equal,"local fingerprint provider repeated whole/streaming SHA-256 equivalence");
   }
+  byte[] PsdFixture(bool rle,bool alpha){
+   using var stream=new MemoryStream();using var writer=new BinaryWriter(stream);
+   void B16(int n){writer.Write((byte)(n>>8));writer.Write((byte)n);}
+   void B32(int n){B16(n>>16);B16(n);}
+   writer.Write(Encoding.ASCII.GetBytes("8BPS"));B16(1);writer.Write(new byte[6]);B16(alpha?4:3);B32(1);B32(2);B16(8);B16(3);B32(0);B32(0);
+   if(alpha){B32(6);B32(2);B16(-1);}else B32(0);
+   B16(rle?1:0);var planes=new[]{new byte[]{255,0},new byte[]{0,255},new byte[]{0,0},new byte[]{128,255}};
+   if(rle)for(int c=0;c<(alpha?4:3);c++)B16(3);
+   for(int c=0;c<(alpha?4:3);c++){if(rle)writer.Write((byte)1);writer.Write(planes[c]);}
+   return stream.ToArray();
+  }
+  foreach(bool rle in new[]{false,true})foreach(bool alpha in new[]{false,true}){
+   var map=PsdComposite.Decode(new MemoryStream(PsdFixture(rle,alpha)),CancellationToken.None);
+   check(map.Width==2&&map.Height==1&&(uint)map.Pixels[0]==(alpha?0x80ff0000u:0xffff0000u)&&(uint)map.Pixels[1]==0xff00ff00u,"PSD merged RGB pixels and transparency "+rle+"/"+alpha);
+  }
+  bool psdRejected=false;try{var bytes=PsdFixture(true,false);PsdComposite.Decode(new MemoryStream(bytes.Take(bytes.Length-1).ToArray()),CancellationToken.None);}catch(EndOfStreamException){psdRejected=true;}check(psdRejected,"truncated live PSD save rejected");
+  var originalMap=new ModelTexture{Width=1,Height=1,Pixels=new[]{123}};
+  var replacementMap=new ModelTexture{Width=1,Height=1,Pixels=new[]{456}};
+  var geom=new ModelRenderData{TextureNames=new[]{"paint","glass"},TextureMaps=new[]{originalMap,originalMap}};
+  var changed=geom.WithOverrides(new System.Collections.Generic.Dictionary<string,ModelTexture>(StringComparer.OrdinalIgnoreCase){{"PAINT",replacementMap}});
+  check(geom.TextureMaps[0]==originalMap&&changed.TextureMaps[0]==replacementMap&&changed.TextureMaps[1]==originalMap,"shader override copies material map references and preserves original textures");
   var parallelResults=new bool[8];
   System.Threading.Tasks.Parallel.For(0,parallelResults.Length,i=>{using(var hash=AssetFingerprint.Create())parallelResults[i]=Enumerable.Range(0,200).All(_=>BitConverter.ToString(hash.ComputeHash(Encoding.ASCII.GetBytes("abc"))).Replace("-","").ToLowerInvariant()=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");});
   check(parallelResults.All(x=>x),"parallel local fingerprints each own a separate SHA-256 context");
@@ -56,6 +77,8 @@ static class GtaTests {
   using var n=new MemoryStream();using var nw=new BinaryWriter(n);nw.Write(9u);nw.Write(0u);var name=new byte[32];Encoding.ASCII.GetBytes("red").CopyTo(name,0);nw.Write(name);nw.Write(new byte[32]);nw.Write(0u);nw.Write(0x31545844u);nw.Write((ushort)4);nw.Write((ushort)4);nw.Write((byte)16);nw.Write((byte)1);nw.Write((byte)4);nw.Write((byte)8);nw.Write(8u);nw.Write(block);
   var native=Chunk(0x15,Chunk(1,n.ToArray()));var txd=Chunk(0x16,native);var textures=GtaTxd.Decode(txd,_=>{},CancellationToken.None).ToArray();
   check(textures.Length==1&&textures[0].Name=="red"&&textures[0].Width==4&&textures[0].Bgra.SequenceEqual(red),"TXD native chunk extraction");
+  var inventory=GtaTxd.Inventory(Chunk(0x16,Enumerable.Range(0,128).SelectMany(_=>native).ToArray()),12+native.Length*128,CancellationToken.None);
+  check(inventory.Count==128&&inventory.Select(x=>x.Hash).Distinct().Count()==1&&inventory.Select(x=>x.BaseHash).Distinct().Count()==1&&inventory.All(x=>x.BaseHash?.Length==64),"multi-texture TXD inventory keeps fingerprints independent across finalization");
   var firstNative=n.ToArray();var withMips=firstNative.Concat(new byte[]{8,0,0,0,1,2,3,4,5,6,7,8}).ToArray();withMips[85]=2;
   var changedNative=(byte[])firstNative.Clone();changedNative[92]=255;
   using(var sha=AssetFingerprint.Create()){

@@ -10,6 +10,12 @@ namespace ThorAssetLibrary {
  internal sealed class ModelRenderData {
   internal ModelPoint[] Points,Normals;internal ModelUv[] Uvs;internal string[] TextureNames;internal ModelTexture[] TextureMaps;internal ModelFace[] Faces;internal float Radius;internal bool Reduced,HasUvs;internal ModelLighting Lighting;
   internal ModelAngle Angle;internal bool Vehicle;
+  internal ModelRenderData WithOverrides(IDictionary<string,ModelTexture> overrides){
+   var copy=(ModelRenderData)MemberwiseClone();var names=TextureNames??new string[0];copy.TextureMaps=new ModelTexture[names.Length];
+   if(TextureMaps!=null)Array.Copy(TextureMaps,copy.TextureMaps,Math.Min(TextureMaps.Length,copy.TextureMaps.Length));
+   for(int i=0;i<names.Length;i++)if(names[i]!=null&&overrides.TryGetValue(names[i],out var texture)&&texture!=null)copy.TextureMaps[i]=texture;
+   return copy;
+  }
   internal static bool IsVehicle(string category)=>(category??"").StartsWith("Vehicles",StringComparison.OrdinalIgnoreCase);
   internal static ModelLighting LightingFor(string category){
    category=category??"";

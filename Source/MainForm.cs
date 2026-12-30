@@ -66,7 +66,7 @@ namespace ThorAssetLibrary {
    // Explicit toolbar geometry: no nested auto-sized table rows can hide buttons.
    var top=new Panel{BackColor=Theme.Panel};
    var brand=new Label{Text="GTA Asset Browser",Font=Theme.Heading,ForeColor=Theme.Text,AutoSize=true};
-   var version=new Label{Text="v1.0 RC9 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
+   var version=new Label{Text="v1.0 RC10 · By Thor",ForeColor=Theme.Muted,AutoSize=true};
    var settings=Button("Settings",Settings);
    var workspaceButton=Button("Textures ▾",()=>{});var workspaceMenu=new ContextMenuStrip();bool modelsActive=false,projectsActive=false;
    modelWorkspace=new ModelWorkspace(data,Save,advanced,()=>{var engine=smart;return engine!=null&&smartMode&&engine.Installed?engine:null;},()=>!startupLoading&&!scanning&&!gtaExtracting&&!aiBusy){Visible=false};
@@ -171,7 +171,7 @@ namespace ThorAssetLibrary {
    workspaceButton.Click+=(o,e)=>{if(workspaceMenu.Visible)workspaceMenu.Close();else workspaceMenu.Show(workspaceButton,new Point(0,workspaceButton.Height));};
    ClientSizeChanged+=(o,e)=>frameLayout();frameLayout();
    grid.SelectionChanged+=UpdateSelection;grid.ThumbnailReady+=path=>{if(grid.Selected.Count==1&&grid.Selected.Contains(path))UpdateSelection();};grid.CopyRequested+=Copy;grid.OpenAsset+=ShowPreview;
-   var menu=new ContextMenuStrip();menu.Items.Add("Copy files",null,(o,e)=>Copy());menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Find similar textures",null,(o,e)=>FindSimilar());menu.Items.Add("Preview",null,(o,e)=>{var a=Selected().FirstOrDefault();if(a!=null)ShowPreview(a);});
+   var menu=new ContextMenuStrip();menu.Items.Add("Open file location",null,(o,e)=>OpenLocation());menu.Items.Add("Find similar textures",null,(o,e)=>FindSimilar());
    menu.Items.Add("Find models using texture",null,(o,e)=>{var a=Selected().FirstOrDefault();if(a==null||gtaExtracting)return;switchWorkspace(true);modelWorkspace.FindMaterialUsers(a.Path);});menu.Items.Add("AI information…",null,(o,e)=>InspectTextureTags());var addCollection=menu.Items.Add("Add to project…",null,(o,e)=>AddToCollection());menu.Opening+=(o,e)=>addCollection.Enabled=grid.Selected.Count>0;var favorite=menu.Items.Add("Add to favorites",null,(o,e)=>ToggleFavorites());menu.Opening+=(o,e)=>{var picks=Selected().ToArray();favorite.Enabled=picks.Length>0;favorite.Text=picks.Length>0&&picks.All(a=>data.FavoriteTextures.Contains(a.Path,StringComparer.OrdinalIgnoreCase))?"Remove from favorites":"Add to favorites";};
    var exportMenu=menu.Items.Add("Export textures…",null,(o,e)=>{var paths=Selected().Select(a=>a.Path).ToArray();if(paths.Length>0)using(var dlg=new BatchTextureDialog(paths))dlg.ShowDialog(this);});menu.Opening+=(o,e)=>exportMenu.Enabled=grid.Selected.Count>0;
    var copyFolder=menu.Items.Add("Copy to folder…",null,(o,e)=>CopyToFolder());

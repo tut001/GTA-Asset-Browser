@@ -11,6 +11,7 @@ $h = $create.Invoke($null,@())
 try {
   if ($h.GetType().Name -ne 'SHA256CryptoServiceProvider') { throw 'Unexpected Windows fingerprint provider' }
   for ($i=0; $i -lt 256; $i++) {
+    $h.Initialize()
     if ([BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() -ne $expected) { throw 'Digest mismatch' }
     $h.Initialize()
     [void]$h.TransformBlock($bytes,0,1,$bytes,0)
@@ -34,7 +35,8 @@ try {
   [Array]::Copy([Text.Encoding]::ASCII.GetBytes('road'),0,$native,8,4)
   [Array]::Copy([BitConverter]::GetBytes([uint32]0x31545844),0,$native,76,4)
   $native[80]=4; $native[82]=4; $native[84]=16; $native[85]=1; $native[86]=4; $native[87]=8; $native[88]=8; $native[93]=248
-  [byte[]]$txd = Chunk 0x16 (Chunk 0x15 (Chunk 1 $native))
+  [byte[]]$entry = Chunk 0x15 (Chunk 1 $native)
+  [byte[]]$txd = Chunk 0x16 ([byte[]]($entry + $entry + $entry))
   $img = Join-Path $root 'sample.img'
   $f = [IO.File]::Open($img,[IO.FileMode]::CreateNew)
   $w = [IO.BinaryWriter]::new($f)
@@ -54,7 +56,7 @@ try {
   $progress = [Action[string,int,int]]{ param($label,$n,$total) }
   $import = $a.GetType('ThorAssetLibrary.GtaImport').GetMethod('Generate',$flags)
   $result = $import.Invoke($null,@($img,$dest,$token,$progress,$null,$true,$true,$true))
-  if ($result.Textures -ne 1 -or $result.Dictionaries -ne 1) { throw 'Native direct archive import failed' }
+  if ($result.Textures -ne 3 -or $result.Dictionaries -ne 1) { throw 'Native direct archive import failed' }
   if (-not (Test-Path (Join-Path $dest 'Direct archive catalog.v1'))) { throw 'Catalog missing' }
   if ((Get-ChildItem $dest -Recurse -Filter *.png).Count -ne 0) { throw 'Unexpected bulk extraction' }
   Write-Host 'PASS .NET Framework SHA-256 provider and direct IMG mount'

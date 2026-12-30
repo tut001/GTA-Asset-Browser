@@ -24,12 +24,13 @@ namespace ThorAssetLibrary {
    }
    lock(gate){if(rawCache.Count>=12||rawCache.Values.Sum(x=>x.Values.Sum(y=>(long)y.Pixels.Length*4))>48*1024*1024)rawCache.Clear();rawCache[key]=result;}return result;
   }
-  static ModelTexture Png(string path,int maxSize){
-   string key=Stamp(path,maxSize);lock(gate)if(pngCache.TryGetValue(key,out var cached))return cached;
+  internal static ModelTexture LoadOverride(string path)=>Png(path,2048,false);
+  static ModelTexture Png(string path,int maxSize,bool useCache=true){
+   string key=Stamp(path,maxSize);if(useCache)lock(gate)if(pngCache.TryGetValue(key,out var cached))return cached;
    var direct=ArchiveIO.Texture(path);if(direct!=null){double ratio=Math.Min(1,(double)maxSize/Math.Max(direct.Width,direct.Height));int dw=Math.Max(1,(int)(direct.Width*ratio)),dh=Math.Max(1,(int)(direct.Height*ratio));var dp=new int[dw*dh];for(int y=0;y<dh;y++)for(int x=0;x<dw;x++)dp[y*dw+x]=BitConverter.ToInt32(direct.Bgra,((y*direct.Height/dh)*direct.Width+x*direct.Width/dw)*4);var directMap=new ModelTexture{Width=dw,Height=dh,Pixels=dp};lock(gate){if(pngCache.Count>=192)pngCache.Clear();pngCache[key]=directMap;}return directMap;}
    using(var f=ArchiveIO.OpenRead(path))using(var img=Image.FromStream(f,false,false)){
     if((long)img.Width*img.Height>100000000)return null;double scale=Math.Min(1,(double)maxSize/Math.Max(img.Width,img.Height));int w=Math.Max(1,(int)(img.Width*scale)),h=Math.Max(1,(int)(img.Height*scale));
-    using(var b=new Bitmap(w,h,PixelFormat.Format32bppArgb)){using(var g=Graphics.FromImage(b)){g.CompositingMode=CompositingMode.SourceCopy;g.InterpolationMode=InterpolationMode.HighQualityBilinear;g.DrawImage(img,new Rectangle(0,0,w,h));}var pixels=new int[w*h];var bits=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);try{for(int y=0;y<h;y++)Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),pixels,y*w,w);}finally{b.UnlockBits(bits);}var result=new ModelTexture{Width=w,Height=h,Pixels=pixels};lock(gate){if(pngCache.Count>=192||pngCache.Values.Sum(x=>(long)x.Pixels.Length*4)>48*1024*1024)pngCache.Clear();pngCache[key]=result;}return result;}
+    using(var b=new Bitmap(w,h,PixelFormat.Format32bppArgb)){using(var g=Graphics.FromImage(b)){g.CompositingMode=CompositingMode.SourceCopy;g.InterpolationMode=InterpolationMode.HighQualityBilinear;g.DrawImage(img,new Rectangle(0,0,w,h));}var pixels=new int[w*h];var bits=b.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);try{for(int y=0;y<h;y++)Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),pixels,y*w,w);}finally{b.UnlockBits(bits);}var result=new ModelTexture{Width=w,Height=h,Pixels=pixels};if(useCache)lock(gate){if(pngCache.Count>=192||pngCache.Values.Sum(x=>(long)x.Pixels.Length*4)>48*1024*1024)pngCache.Clear();pngCache[key]=result;}return result;}
    }
   }
   static ModelTexture FromFolder(string folder,string name,int size){if(string.IsNullOrEmpty(folder))return null;foreach(var ext in new[]{".png",".jpg",".bmp"}){string path=Path.Combine(folder,name+ext);if(ArchiveIO.Exists(path))try{return Png(path,size);}catch(Exception ex) when(ex is IOException||ex is ArgumentException||ex is ExternalException||ex is UnauthorizedAccessException){} }return null;}
